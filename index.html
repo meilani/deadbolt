@@ -474,17 +474,74 @@ function hurt(amount){
  p.hp=Math.max(0,p.hp-amount)
  if(!p.hp)phase='loss'
 }
+const boardStrength=6,hitInterval=1.45
+function besiege(q,o){
+ q.attacker=o;q.wait=1.05
+ o.x=q.x;o.y=q.y;o.a=angle(q,p)
+}
+function pound(q,dt){
+ q.shake=Math.max(0,q.shake-dt)
+ if(!q.attacker||time<=0)return
+ q.wait-=dt
+ if(q.wait>0)return
+ let o=q.attacker,old=q.strength
+ q.wait+=hitInterval;q.shake=.28
+ q.strength=Math.max(0,old-(o.brute?2:1))
+ let snapped=old>3&&q.strength<=3||!q.strength
+ beep(o.brute?91:142,.19,'triangle',29)
+ beep(snapped?290:195,snapped?.23:.08,'square',45)
+ for(let i=0;i<(snapped?17:7);i++){
+  let angle=q.a+.18+rand()*2.78,speed=50+rand()*(snapped?185:95),len=snapped&&i<3?20:3+rand()*7
+  fx.push({x:q.x,y:q.y,vx:speed*Math.cos(angle),vy:speed*Math.sin(angle),t:snapped?.52:.31,len,spin:rand()*20-10,col:i%2?'#e5a052':'#ffe3a6'})
+ }
+ if(!q.strength){
+  q.done=false;q.attacker=null
+  breach(q);z.push(o)
+ }
+}
+function poundingHands(q){
+ let heavy=q.attacker.brute
+ let motion=Math.max(0,1-q.wait/.38)**2+q.shake/.28
+ for(let side of [-1,1])local(side*19,-29+motion*16,side*.17,()=>{
+  if(heavy)g.scale(1.2,1.2)
+  let skin=heavy?'#84aaa1':'#b3c36d'
+  oval(0,-3,9,10,heavy?'#405977':q.attacker.runner?'#dd5525':'#505936')
+  oval(0,4,7,8,skin)
+  for(let j=-1;j<=1;j++){line(pen,5,j*4,7,j*4,14-Math.abs(j)*2);line(skin,2.5,j*4,7,j*4,13-Math.abs(j)*2)}
+ })
+}
+function cracks(d){
+ if(!d)return
+ line('#ffe4a4',2,-12,-5,-17,-1,-11,1,-16,5)
+ line(pen,2,-14,-6,-19,-1,-13,1,-18,6)
+ line(pen,1.4,-18,-1,-25,1,-27,-1)
+ if(d>1){
+  line('#ffe5a5',2,20,-6,14,-3,19,1,11,6)
+  line(pen,2.6,18,-6,12,-3,17,1,9,6)
+  line(pen,1.6,17,1,23,-1,27,2)
+  poly(pen,-8,-6,-2,-2,5,-7)
+ }
+}
+function condition(q){
+ box(-38,18,76,9,ink)
+ for(let i=0;i<6;i++)box(-35+i*12,20,10,5,i<q.strength?(q.strength>3?mint:q.strength>1?gold:red):'#483d40')
+}
+
 function spawnEnemy(){
  let open=gates.filter(q=>!q.done),q=open[Math.floor(rand()*open.length)]
  let king=night===5&&time<=22&&!boss
  if(king)q=open.reduce((a,b)=>dist(a,p)>dist(b,p)?a:b)
- breach(q);waveCount++
+ waveCount++
  let runner=!king&&night>=3&&waveCount%[0,0,0,10,7,5][night]===0
  let brute=!king&&!runner&&night>=2&&waveCount%[0,0,9,8,6,4][night]===0
  let hp=king?48:brute?8:2
  let speed=king?107:brute?47+night*3:runner?270+20*(night-3):(64+rand()*30+(30-time)*1.7)*nights[night-1].speed
  let o={x:q.x,y:q.y,hp,maxHp:hp,runner,brute,king,speed,flash:0,a:angle(q,p)}
- z.push(o)
+ let targets=gates.filter(v=>v.done&&!v.attacker)
+ let busy=gates.filter(v=>v.attacker).length
+ if(!king&&targets.length&&busy<(night>=3?2:1)&&(waveCount%4===3||brute)){
+  besiege(targets[Math.floor(rand()*targets.length)],o)
+ }else{breach(q);z.push(o)}
  if(king){boss=o;o.charge=0;o.cool=0;beep(170,.85,'sawtooth',33)}
  spawn=(boss&&boss.hp?1.8:1)*(.33+.023*time)/nights[night-1].rate
 }
@@ -572,7 +629,7 @@ nightStartKills=kills;held=false;keys={}
 p={x:480*scale,y:317*scale,weapons:loadout.map((w,i)=>{
  let cap=w.cap+[4,0,1][i]*levels[i]
  return {...w,cap,delay:w.delay-[.02,.055,0][i]*levels[i],rounds:cap,wait:0}
-}),slot,tap:0,lock:0,swing:0,flash:0,hp:5,inv:0,a:0};z=[];bullets=[];fx=[];time=prepTime;kits=limit;spawn=.4;waveCount=0;near=null;paused=false;phase='prep';for(let q of gates){q.broken=false;q.age=0;q.bits=[];q.done=false;q.progress=0}}
+}),slot,tap:0,lock:0,swing:0,flash:0,hp:5,inv:0,a:0};z=[];bullets=[];fx=[];time=prepTime;kits=limit;spawn=.4;waveCount=0;near=null;paused=false;phase='prep';for(let q of gates){q.strength=0;q.attacker=null;q.shake=0;q.wait=0;q.broken=false;q.age=0;q.bits=[];q.done=false;q.progress=0}}
 reset();phase='intro'
 const active=()=>phase==='prep'||phase==='fight',dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
 function start(){
@@ -600,10 +657,12 @@ function build(q,dt){
    fx.push({x,y,vx:v*Math.cos(dir),vy:v*Math.sin(dir),t:.12+rand()*.1,col:j%2?gold:'#ffe5a1'})
   }
  }
- if(q.progress>=boardTime){q.done=true;kits--;near=null}
+ if(q.progress>=boardTime){q.done=true;q.strength=boardStrength;kits--;near=null}
 }
 function barricade(q){
  for(let i=0;i<2;i++){
+  let wear=q.done?Math.max(0,boardStrength-q.strength-(i===1?0:3)):0
+  if(wear>=3)continue
   let u=q.done?1:Math.min(1,q.progress/plankTime-i)
   if(u<=0)continue
   let side=i?1:-1,slide=Math.max(0,1-u/.58)**2
@@ -613,6 +672,7 @@ function barricade(q){
    poly('#140e18aa',-42,-4,40,-5,42,9,-40,11)
    paint('#da9550',-41,-6,39,-7,41,5,-40,7)
    line('#ffe39c',2,-39,-4,37,-5);line('#96542a',1,-26,2,-10,1,2,3,25,1)
+   cracks(wear)
    if(u>=.8){
     for(let x of [-32,32]){oval(x,0,2.4,2.4,'#aaa69b');dot(x-.6,-.6,1,cream)}
    }
@@ -648,6 +708,7 @@ near=gates.find(q=>!q.done&&dist(p,q)<76&&clear(p,q))
 for(let q of gates){if(q===near&&keys.KeyE&&kits)build(q,dt);else q.progress=0}
 if(time<=0){for(let q of gates)q.progress=0;phase='fight';time=30;near=null;beep(320,.8,'sawtooth',55)}return}
 if(time<=0&&!(night===5&&boss&&boss.hp>0)){time=0;phase=night===nights.length?'win':'dawn';held=false;beep(330,.8,'triangle',990);return}
+for(let q of gates)pound(q,dt)
 if(time>0&&((spawn-=dt)<=0||night===5&&!boss&&time<=22))spawnEnemy()
 combat(dt)
 bullets=bullets.filter(b=>{if((b.life-=dt)<=0)return false;let prev={x:b.x,y:b.y};b.x+=b.vx*dt;b.y+=b.vy*dt;if(!clear(prev,b))return false;let hit=z.find(o=>o.hp&&dist(o,b)<(o.king?39:o.brute?28:19)&&clear(o,b));if(hit){damage(hit,1);return false}return b.x>60*scale&&b.x<900*scale&&b.y>90*scale&&b.y<550*scale})
@@ -742,7 +803,11 @@ if(wood)local(-36,10,Math.min(1,age*4)*1.18+.15*Math.sin(age*17)*Math.exp(-age*2
 paint('#8e4b2a',0,-8,34,-8,27,-4,39,-2,25,2,33,7,0,8)
 line('#ffc279',1.6,3,-6,23,-6);line(pen,1,5,3,20,2,16,4)})
 }
-if(q.done)barricade(q)
+if(q.done){
+ if(q.attacker)poundingHands(q)
+ local(0,q.shake*18*Math.sin(q.shake*69),q.shake*.21*Math.cos(q.shake*58),()=>barricade(q))
+ if(q.attacker)condition(q)
+}
 line(col,3,-33,15,5,14,34,15)
 if(q.broken){
 let u=Math.min(1,age/.62),k=1-(1-u)**2
@@ -787,12 +852,18 @@ g.drawImage(scenery(night),0,0)
 g.save();g.scale(1/scale,1/scale);atmosphere();partitions()
 let prep=phase==='prep'||phase==='intro'
 for(let q of gates){
-let col=q.done?mint:prep?gold:red
+let col=q.done?(q.attacker?(q.strength<=3?red:gold):mint):prep?gold:red
 glow(q.x,q.y,60,col+'55')
 entrance(q,col)
 if(q===near&&kits){let x=Math.max(150,Math.min(810*scale,q.x)),y=q.y<300*scale?q.y+116:q.y-116;box(x-75,y-15,150,32,ink);label(q.progress?'BOARDING  '+(q.progress<plankTime?'1':'2')+' / 2':'HOLD E • BOARD',x,y,15,gold);box(x-75,y+14,150*q.progress/boardTime,4,mint)}
 }
-for(let f of fx)box(f.x,f.y,4,4,f.col)
+for(let f of fx){
+ if(f.len)local(f.x,f.y,f.spin*f.t,()=>{
+  g.globalAlpha=Math.min(1,f.t*6)
+  paint(f.col,-f.len,-2,f.len,-1,f.len*.3,3,-f.len*.6,2)
+ })
+ else box(f.x,f.y,4,4,f.col)
+}
 if(boss&&boss.hp)ring(boss)
 for(let o of z)actor(o,true)
 if(p.inv<=0||Math.floor(p.inv*12)%2)actor(p,false)
@@ -808,7 +879,9 @@ label('BOARDS  '+kits+'/'+limit,265,42,17,gold)
 let stage=prep?(kits?'BARRICADE':'GET READY'):phase==='fight'?(time===0?'KILL WARDEN':'SURVIVE'):phase==='loss'?'OVERRUN':'CLEAR'
 label('NIGHT '+night+' / '+nights.length+'   •   '+stage,480,16,14,prep?gold:red)
 label('00:'+String(Math.ceil(time)).padStart(2,'0'),480,42,30)
-label('OPEN  '+gates.filter(q=>!q.done).length,700,33,18)
+let attacked=gates.filter(q=>q.attacker).length
+label('OPEN  '+gates.filter(q=>!q.done).length,700,attacked?20:33,18)
+if(attacked)label(attacked+' UNDER ATTACK',700,44,13,gold)
 label('KILLS  '+kills,853,17,14,cream)
 label('$'+cash,853,41,20,mint)
 box(0,62,960*time/(prep?prepTime:30),3,prep?gold:red)
@@ -830,7 +903,7 @@ for(let i=1;i<=nights.length;i++){
 }
 let summary=kills+' total kills   •   '+(kills-nightStartKills)+' this night'
 label(intro?'Survive five nights and defeat the Warden.':paused?'Night '+night+' of 5   •   Clock stopped':summary,480,277,17,accent)
-label(intro?'Earn cash for kills. Shop between 30-second attacks.':paused?'Move with WASD. Hold E to board an entrance.':win?'All five nights cleared. The sun is up.':'Night '+night+'   •   '+Math.floor(30-time)+' of 30 seconds survived',480,311,16)
+label(intro?'Boards buy time. Watch for cracks and splintering wood.':paused?'Move with WASD. Hold E to board an entrance.':win?'All five nights cleared. The sun is up.':'Night '+night+'   •   '+Math.floor(30-time)+' of 30 seconds survived',480,311,16)
 label(intro?'Move with WASD. Hold E near a window or door.':'1 Pistol   •   2 Baseball bat   •   3 Shotgun',480,340,15)
 box(327,371,306,44,accent)
 label(paused?'CLICK TO RESUME':intro?'ENTER  /  START':'ENTER  /  NEW RUN',480,394,18,ink)
