@@ -1,8 +1,22 @@
 # Deadbolt
 
-Survive a zombie attack in a hand-drawn cabin. You have 16 seconds to barricade five of eight entrances. When time runs out, survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
+Survive five nights of zombie attacks in a hand-drawn cabin. You have 16 seconds to barricade five of eight entrances. When time runs out, survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
 
 ![The cabin during a zombie attack](Cabin.png)
+
+## Night progression
+
+After each 30-second attack, press Enter or click when ready for the next night. You get another 16 seconds to choose which entrances to seal. Every entrance resets, health and ammo refill, and you keep your selected weapon and total kills. Losing all five health points ends the run. Survive night five to win.
+
+Orange runners appear every tenth spawn on night three, every seventh on night four and every fifth on night five. Move away or use the shotgun before they get close.
+
+| Night | Regular zombie speed | Spawn rate |
+| --- | --- | --- |
+| 1 | 100% | 100% |
+| 2 | 108% | 116% |
+| 3 | 116% | 134% |
+| 4 | 124% | 155% |
+| 5 | 132% | 180% |
 
 ## Play locally
 
@@ -10,7 +24,7 @@ Download or clone this repository, then open index.html in a desktop browser. No
 
 | Control | Action |
 | --- | --- |
-| Enter | Start or retry |
+| Enter | Start, prepare the next night or retry |
 | WASD or arrow keys | Move |
 | Hold E near a door or window | Barricade |
 | 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
