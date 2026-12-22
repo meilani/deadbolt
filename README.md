@@ -1,26 +1,26 @@
 # Deadbolt
 
-Survive five nights of zombie attacks in a hand-drawn cabin. On night one you have 16 seconds to barricade five of eight entrances. When time runs out, survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
+Survive five nights of zombie attacks across five hand-drawn locations. On night one you have 16 seconds to barricade five of eight entrances. When time runs out, survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
 
 ![The cabin during a zombie attack](Cabin.png)
 
 ## Night progression
 
-After each 30-second attack, shop at your own pace. Press Enter or click the gold button to start rebuilding. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the run. Survive night five to win.
+After each 30-second attack, shop at your own pace. Press Enter or click the gold button to start rebuilding. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the run. Survive the final wave and defeat the Warden to win.
 
 | Map | Entrances | Prep |
 | --- | --- | --- |
 | The Cabin | 8 | 16s |
-| West Wing | 10 | 20s |
-| Twin Halls | 12 | 24s |
-| The Lodge | 14 | 28s |
+| The Clinic | 10 | 20s |
+| Conservatory | 12 | 24s |
+| The Foundry | 14 | 28s |
 | The Manor | 16 | 32s |
 
 Each night adds 15% of the original width and height. Walls block movement, shots and bat swings. Zombies route around them. Use doorways to funnel groups toward the shotgun.
 
 ## Supply shop
 
-Earn $5 per regular zombie and $15 per orange runner. Click an item or use its number key. Each additional tier costs $60 more. Purchases last until the run ends.
+Earn $5 per regular zombie, $15 per runner, $25 per Brute and $100 for the Warden. Click an item or use its number key. Each additional tier costs $60 more. Purchases last until the run ends.
 
 | Key | Upgrade | Starting price | Benefit per tier |
 | --- | --- | --- | --- |
@@ -33,7 +33,9 @@ Weapons have three upgrades each. Buy up to four extra boards for a total of nin
 
 ## Difficulty
 
-Orange runners appear every tenth spawn on night three, every seventh on night four and every fifth on night five. Move away or use the shotgun before they get close.
+- **Brutes** in blue armor appear from night two. They shuffle slowly but have eight health points. Four bat swings, eight pistol shots or a close shotgun blast can bring one down.
+- **Runners** in orange join on night three. Keep moving or use the shotgun before they get close.
+- **The Warden** enters through a distant unsealed entrance eight seconds into night five. This crowned boss has 48 health points. Move outside the red circle or behind a wall before the slam lands, then attack while the Warden recovers. A slam costs two health points. When the clock reaches zero, new spawns stop, but the fight continues until the boss falls.
 
 | Night | Regular zombie speed | Spawn rate |
 | --- | --- | --- |
@@ -60,7 +62,7 @@ Download or clone this repository, then open index.html in a desktop browser. No
 ## Weapons
 
 - **1 Pistol** fires ten rounds per magazine. Use it for distant targets.
-- **2 Baseball bat** knocks out every zombie in a 180° arc within 105 pixels. During combat, tap Space to swing once or hold it to keep swinging. The bat aims toward the nearest zombie or follows the cursor if none are around. No ammo required.
+- **2 Baseball bat** deals two damage per swing to each zombie in a 180° arc within 105 pixels. During combat, tap Space to swing once or hold it to keep swinging. The bat aims toward the nearest zombie or follows the cursor if none are around. No ammo required.
 - **3 Shotgun** fires nine pellets per blast with four shells per load. Get close so multiple pellets hit.
 
 Both guns reload automatically when empty, even while another weapon is equipped. Switch to the bat while reloading.
