@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#19272a,#070c11 75%);color:#eee8cf;display:grid;place-items:center;height:100dvh;font-family:Consolas,monospace}main{width:min(96vw,139vh,1150px)}header,footer{display:flex;align-items:center;justify-content:space-between;font-size:clamp(10px,1.2vw,15px);color:#acc0bc}header{margin-bottom:12px;letter-spacing:2px}b{font:900 clamp(20px,3vw,36px) "Comic Sans MS",Impact,Arial Black,sans-serif;transform:rotate(-3deg);letter-spacing:3px;color:#f5e5bd}b span{color:#ff7853}button,kbd{background:#19262a;border:1px solid #425054;border-radius:4px;color:#fff1cd;padding:4px 7px;font:inherit}button{cursor:pointer}canvas{display:block;width:100%;box-shadow:0 15px 45px #0008;cursor:crosshair;outline:1px solid #354143}footer{margin-top:16px;flex-wrap:wrap;gap:10px}
 </style><main><header><b>DEAD<span>BOLT</span></b> <span>01 / THE CABIN</span><button id="sound">SOUND ON</button></header>
 <canvas width="960" height="580" aria-label="Deadbolt. Press Enter to begin."></canvas>
-<footer><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Hold to board</span><span><kbd>Mouse</kbd> Aim + fire</span><span><kbd>Space</kbd> Auto-aim + fire</span><span><kbd>P</kbd> Pause</span></footer></main>
+<footer><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Hold to board</span><span><kbd>Mouse</kbd> Aim + attack</span><span><kbd>Space</kbd> Auto-attack</span><span><kbd>1 2 3</kbd> Weapons</span><span><kbd>P</kbd> Pause</span></footer></main>
 <script>
 const c=document.querySelector('canvas'),g=c.getContext('2d'),tau=Math.PI*2,rand=Math.random,
 cream='#fff0cd',gold='#ffbd59',red='#ff684d',mint='#8ee6b2',ink='#0c151b'
@@ -123,11 +123,100 @@ paper()
 
 let bg=document.createElement('canvas');bg.width=960;bg.height=580;bg.getContext('2d').drawImage(c,0,0)
 let p,z,bullets,fx,phase,time,kits,kills,spawn,near,paused,mouse={x:700,y:320},keys={},held=false
-function reset(){p={x:480,y:317,ammo:10,hp:5,inv:0,cd:0,a:0};z=[];bullets=[];fx=[];time=16;kits=5;kills=0;spawn=.4;near=null;paused=false;phase='prep';for(let q of gates){q.broken=false;q.age=0;q.bits=[];q.done=false;q.progress=0}}
+const loadout=[
+ {name:'PISTOL',cap:10,delay:.18,reload:1.15},
+ {name:'BASEBALL BAT',cap:0,delay:.54},
+ {name:'SHOTGUN',cap:4,delay:.72,reload:2.05}
+]
+function selectWeapon(i){
+ if(!active()||paused||p.slot===i)return
+ p.slot=i;p.flash=0;p.swing=0;p.lock=Math.max(.12,p.lock)
+ beep(280+i*90,.09,'triangle',130)
+}
+function damage(o,n){
+ o.flash=.09;o.hp=Math.max(0,o.hp-n)
+ if(!o.hp){kills++;burst(o,'#a7c16b')}
+}
+function combat(dt){
+ for(let w of p.weapons){
+  w.wait=Math.max(0,w.wait-dt)
+  if(w.cap&&!w.rounds&&!w.wait){w.rounds=w.cap;if(w===p.weapons[p.slot])beep(620,.1)}
+ }
+ p.lock-=dt;p.flash-=dt;p.swing-=dt
+ let w=p.weapons[p.slot],bat=p.slot===1,shotgun=p.slot===2
+ let target=keys.Space&&z.length?z.reduce((a,b)=>dist(a,p)<dist(b,p)?a:b):null
+ if(target)p.a=angle(p,target)
+ if(w.wait||p.lock>0||(!held&&(!target||bat&&dist(p,target)>74||shotgun&&dist(p,target)>275)))return
+ w.wait=w.delay;p.lock=.12
+ if(bat){
+  p.swing=.23;p.swingAngle=p.a
+  beep(420,.14,'triangle',60)
+  let hit=false
+  for(let o of z)if(dist(p,o)<=76&&Math.cos(angle(p,o)-p.a)>=.34){damage(o,2);hit=true}
+  if(hit)beep(118,.21,'square',29)
+  return
+ }
+ p.flash=.085
+ if(!--w.rounds)w.wait=w.reload
+ beep(shotgun?105:150,shotgun?.32:.105,'sawtooth',28)
+ if(shotgun)beep(75,.4,'square',20)
+ for(let i=shotgun?-4:0;i<=(shotgun?4:0);i++){
+  let a=p.a+i*.083,s=shotgun?790:680
+  bullets.push({x:p.x,y:p.y,vx:s*Math.cos(a),vy:s*Math.sin(a),life:shotgun?.38:1.5})
+ }
+}
+function drawWeapon(){
+ if(p.slot===1){
+  let f=1-Math.max(0,p.swing)/.23
+  local(0,0,p.swing>0?p.swingAngle-p.a:0,()=>{
+   if(p.swing>0){
+    for(let i=0;i<3;i++){
+     g.beginPath();g.arc(0,0,68-i*6,-1.22,-1.22+2.44*f)
+     g.strokeStyle=['#fff3ba','#ffc77588','#ffeecc55'][i];g.lineWidth=4-i;g.stroke()
+    }
+   }
+   local(0,0,p.swing>0?-1.22+2.44*f:-.52,()=>{
+    paint('#d6924c',12,-3,28,-3,54,-7,65,-6,68,-3,68,4,64,7,50,6,28,3,12,3)
+    line('#ffe3a0',2,32,-2,55,-5,64,-4);line('#854327',1,39,1,54,3,61,2)
+    for(let x=14;x<28;x+=3)line(pen,2,x,-3,x+2,3)
+    oval(17,1,5,5,'#ffbd72')
+   })
+  })
+  return
+ }
+ let shotgun=p.slot===2
+ if(shotgun){
+  paint('#72392a',9,-5,28,-6,35,-3,35,6,10,6)
+  paint('#485365',22,-5,56,-5,56,2,49,2,49,5,22,5)
+  line('#d0d5c0',1.6,24,-3,54,-3)
+  paint('#bf6a32',25,0,42,-1,43,6,26,7)
+  for(let x=28;x<42;x+=4)line(pen,1,x,1,x,5)
+  dot(52,-5,2,red)
+ }else{
+  paint('#495966',11,-4,32,-5,34,-3,34,4,10,4)
+  line('#cfdfcc',1.6,16,-2,31,-3);line(pen,3,28,-4,28,4)
+ }
+ if(p.flash>0)local(shotgun?56:34,0,0,()=>{
+  if(shotgun)g.scale(1.6,1.6)
+  glow(4,0,67,'#ffb337dd');poly('#fff1ad',0,0,9,-9,7,-3,26,1,7,4,8,9)
+ })
+}
+function weaponBar(){
+ for(let [i,w] of p.weapons.entries()){
+  let x=14+313*i,selected=i===p.slot,col=selected?gold:'#b8c5c5'
+  box(x,549,306,29,ink);box(x,549,306,2,selected?gold:'#43565b')
+  label((i+1)+'  '+w.name,x+11,564,15,col,'left')
+  let status=w.cap?(w.rounds?w.rounds+' / '+w.cap:'RELOADING'):(w.wait?'SWINGING':'MELEE')
+  label(status,x+294,564,14,selected?cream:'#95aaa8','right')
+  if(w.wait)box(x,575,306*(1-w.wait/(w.cap&&!w.rounds?w.reload:w.delay)),3,mint)
+ }
+}
+
+function reset(){p={x:480,y:317,weapons:loadout.map(w=>({...w,rounds:w.cap,wait:0})),slot:0,lock:0,swing:0,flash:0,hp:5,inv:0,a:0};z=[];bullets=[];fx=[];time=16;kits=5;kills=0;spawn=.4;near=null;paused=false;phase='prep';for(let q of gates){q.broken=false;q.age=0;q.bits=[];q.done=false;q.progress=0}}
 reset();phase='intro'
 const active=()=>phase==='prep'||phase==='fight',dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
 function start(){if(window.AudioContext){audio??=new AudioContext();audio.resume()}reset();beep(260,.3,'triangle',520)}
-onkeydown=e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.repeat)return;if(e.code==='Enter'&&!active())start();else if(e.code==='KeyP'&&active())paused=!paused}
+onkeydown=e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.repeat)return;if(/^(Digit|Numpad)[123]$/.test(e.code))selectWeapon(+e.code.slice(-1)-1);if(e.code==='Enter'&&!active())start();else if(e.code==='KeyP'&&active())paused=!paused}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};held=false;if(active())paused=true}
 c.onmousemove=e=>{let r=c.getBoundingClientRect();mouse={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*580/r.height}}
@@ -135,7 +224,7 @@ c.onmousedown=e=>{if(e.button)return;c.onmousemove(e);if(!active())start();else 
 onmouseup=()=>held=false
 function burst(o,col){for(let i=0;i<10;i++)fx.push({x:o.x,y:o.y,vx:rand()*180-90,vy:rand()*180-90,t:.28,col})}
 function step(dt){
-for(let q of gates)if(q.broken)q.age+=dt;time-=dt;p.inv-=dt;p.cd-=dt
+for(let q of gates)if(q.broken)q.age+=dt;time-=dt;p.inv-=dt;if(phase==="prep")p.lock-=dt
 let dx=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dy=+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0),speed=208*dt/(Math.hypot(dx,dy)||1)
 p.x=Math.min(860,Math.max(100,p.x+dx*speed));p.y=Math.min(501,Math.max(132,p.y+dy*speed));p.a=angle(p,mouse)
 fx=fx.filter(f=>{f.x+=dt*f.vx;f.y+=dt*f.vy;return (f.t-=dt)>0})
@@ -145,9 +234,8 @@ for(let q of gates){if(q===near&&keys.KeyE&&kits){q.progress+=dt;if(q.progress>=
 if(time<=0){phase='fight';time=30;near=null;beep(320,.8,'sawtooth',55)}return}
 if(time<=0){phase='win';beep(330,.8,'triangle',990);return}
 if((spawn-=dt)<=0){let open=gates.filter(q=>!q.done),q=open[Math.floor(rand()*open.length)];breach(q);z.push({x:q.x,y:q.y,hp:2,speed:64+rand()*30+(30-time)*1.7,flash:0});spawn=.33+.023*time}
-if(keys.Space&&z.length)p.a=angle(p,z.reduce((a,b)=>dist(a,p)<dist(b,p)?a:b))
-if(!p.ammo&&p.cd<=0){p.ammo=10;beep(620,.1)}if((held||keys.Space&&z.length)&&p.cd<=0){p.cd=.18;if(!--p.ammo)p.cd=1.15;beep(150,.105,'sawtooth',28);bullets.push({x:p.x,y:p.y,vx:680*Math.cos(p.a),vy:680*Math.sin(p.a)})}
-bullets=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;let hit=z.find(o=>o.hp&&dist(o,b)<19);if(hit){hit.flash=.09;if(!--hit.hp){kills++;burst(hit,'#a7c16b')}return false}return b.x>60&&b.x<900&&b.y>90&&b.y<550})
+combat(dt)
+bullets=bullets.filter(b=>{if((b.life-=dt)<=0)return false;b.x+=b.vx*dt;b.y+=b.vy*dt;let hit=z.find(o=>o.hp&&dist(o,b)<19);if(hit){damage(hit,1);return false}return b.x>60&&b.x<900&&b.y>90&&b.y<550})
 z=z.filter(o=>o.hp)
 for(let o of z){o.flash-=dt;o.a=angle(o,p);o.x+=Math.cos(o.a)*o.speed*dt;o.y+=Math.sin(o.a)*o.speed*dt
 if(dist(p,o)<27&&p.inv<=0){p.inv=1;beep(85,.36,'square',32);if(!--p.hp){phase='loss';return}}}
@@ -176,9 +264,7 @@ g.restore()}
 if(!enemy){
 paint('#925332',-19,-10,-15,-13,-8,-11,-8,10,-17,11,-20,6)
 line('#ffd275',2,-16,-8,-17,4,-15,8)
-paint('#495966',11,-4,32,-5,34,-3,34,4,10,4)
-line('#cfdfcc',1.6,16,-2,31,-3);line(pen,3,28,-4,28,4)
-if(o.cd>.11&&o.cd<.2){glow(38,0,67,'#ffb337dd');poly('#fff1ad',33,0,42,-9,40,-3,60,1,40,4,41,9)}
+drawWeapon()
 }
 local(0,0,enemy?stride*.035:0,()=>{
 oval(0,0,13,12,o.flash>0?cream:skin)
@@ -290,19 +376,19 @@ box(0,0,960,65,ink)
 label('HEALTH',25,19,13,'#adc0bb','left')
 for(let i=0;i<5;i++)box(25+i*26,34,22,13,i<p.hp?red:'#353e41')
 label('BOARDS  '+kits+'/5',260,33,18,gold)
-label(prep?'BARRICADE':'SURVIVE',480,16,14,prep?gold:red)
+label(prep&&!kits?'GET READY':prep?'BARRICADE':'SURVIVE',480,16,14,prep?gold:red)
 label('00:'+String(Math.ceil(time)).padStart(2,'0'),480,42,30)
 label('OPEN  '+gates.filter(q=>!q.done).length,700,33,18)
 label('KILLS  '+kills,862,33,18,mint)
 box(0,62,960*time/(prep?16:30),3,prep?gold:red)
-if(phase==='fight'){box(357,548,246,27,ink);label(p.ammo?'AMMO  '+p.ammo+' / 10':'RELOADING • MOVE!',480,562,16,p.ammo?cream:gold)}if(phase==='prep'){box(282,549,396,26,ink);label(kits?'Move close to an entrance and hold E':'Out of boards • Get ready to fire',480,562,15,gold)}
+if(active())weaponBar()
 if(paused||!active()){
 let intro=phase==='intro',win=phase==='win'
 box(0,0,960,580,'#040e1650');paint('#141723f5',202,159,750,150,756,426,209,433);line(win?mint:gold,4,206,160,444,154,747,152)
 label(paused?'PAUSED':intro?'LAST LIGHT':win?'YOU SURVIVED':'OVERRUN',480,211,44,win?mint:cream)
 label(intro?'16 seconds. 8 entrances. 5 sets of boards.':paused?'The clock is stopped.':kills+' kills  /  '+(5-kits)+' entrances sealed',480,266,18,gold)
 label(intro?'Move with WASD. Hold E near a window or door.':paused?'WASD to move • Hold E to board':'You lasted '+Math.floor(30-time)+' seconds under attack.',480,305,16)
-label('Survive 30s. Hold Space to auto-fire or aim and click.',480,332,15)
+label('1 Pistol   •   2 Baseball bat   •   3 Shotgun',480,332,15)
 box(341,364,278,44,gold);label(paused?'CLICK TO RESUME':intro?'ENTER  /  START':'ENTER  /  RETRY',480,387,19,ink)
 }}
 let last=performance.now()
