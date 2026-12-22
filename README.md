@@ -4,6 +4,10 @@ Survive five nights of zombie attacks across five hand-drawn locations. On night
 
 ![The cabin during a zombie attack](Cabin.png)
 
+## Barricades
+
+A barricade buys time. Watch for grasping hands and six durability segments under an entrance. Each plank takes three points of damage before it snaps. Walkers and runners deal one point per blow, Brutes deal two. Once both planks break, the attacker comes through and the opening stays exposed for the rest of the night. The Warden uses an open entrance. Rebuild during the next preparation phase.
+
 ## Night progression
 
 After each 30-second attack, shop at your own pace. Press Enter or click the gold button to start rebuilding. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the run. Survive the final wave and defeat the Warden to win.
