@@ -13,11 +13,18 @@ Download or clone this repository, then open index.html in a desktop browser. No
 | Enter | Start or retry |
 | WASD or arrow keys | Move |
 | Hold E near a door or window | Barricade |
-| Mouse and left click | Aim and shoot |
-| Hold Space | Automatically target the nearest zombie and fire |
+| 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
+| Mouse and left click | Aim and attack |
+| Hold Space | Automatically target the nearest zombie and attack when in range |
 | P | Pause or resume |
 
-The gun reloads automatically after ten shots. Keep moving while it reloads.
+## Weapons
+
+- **1 Pistol** fires ten rounds per magazine. Use it for distant targets.
+- **2 Baseball bat** knocks out every zombie in a short forward arc. Hold Space to swing when enemies get close. No ammo required.
+- **3 Shotgun** fires nine pellets per blast with four shells per load. Get close so multiple pellets hit.
+
+Both guns reload automatically when empty, even while another weapon is equipped. Switch to the bat while reloading.
 
 ## Development
 
