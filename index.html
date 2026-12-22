@@ -585,6 +585,56 @@ c.onmousemove=e=>{let r=c.getBoundingClientRect();mouse={x:(e.clientX-r.left)*96
 c.onmousedown=e=>{if(e.button)return;c.onmousemove(e);if(phase==='dawn'&&hover!==4){if(hover>=0)buy(hover);return}if(!active())start();else if(paused)paused=false;else held=true}
 onmouseup=()=>held=false
 function burst(o,col){for(let i=0;i<10;i++)fx.push({x:o.x,y:o.y,vx:rand()*180-90,vy:rand()*180-90,t:.28,col})}
+const boardTime=.85,plankTime=boardTime/2
+function build(q,dt){
+ let before=q.progress
+ q.progress=Math.min(boardTime,before+dt)
+ for(let i=0;i<2;i++){
+  let strike=(i+.8)*plankTime
+  if(before>=strike||q.progress<strike)continue
+  let side=i?1:-1,a=q.a+side*.24
+  let x=q.x+side*32*Math.cos(a),y=q.y+side*32*Math.sin(a)
+  beep(i?210:170,.12,'square',43);beep(900,.055,'triangle',178)
+  for(let j=0;j<9;j++){
+   let dir=q.a+rand()*Math.PI,v=40+rand()*100
+   fx.push({x,y,vx:v*Math.cos(dir),vy:v*Math.sin(dir),t:.12+rand()*.1,col:j%2?gold:'#ffe5a1'})
+  }
+ }
+ if(q.progress>=boardTime){q.done=true;kits--;near=null}
+}
+function barricade(q){
+ for(let i=0;i<2;i++){
+  let u=q.done?1:Math.min(1,q.progress/plankTime-i)
+  if(u<=0)continue
+  let side=i?1:-1,slide=Math.max(0,1-u/.58)**2
+  let kick=u>.8?Math.sin((u-.8)*Math.PI*10)*(1-u)*14:0
+  local(side*19*slide,32*slide+kick,side*(.24+.48*slide),()=>{
+   g.globalAlpha=1-slide
+   poly('#140e18aa',-42,-4,40,-5,42,9,-40,11)
+   paint('#da9550',-41,-6,39,-7,41,5,-40,7)
+   line('#ffe39c',2,-39,-4,37,-5);line('#96542a',1,-26,2,-10,1,2,3,25,1)
+   if(u>=.8){
+    for(let x of [-32,32]){oval(x,0,2.4,2.4,'#aaa69b');dot(x-.6,-.6,1,cream)}
+   }
+   if(u>.4&&u<1){
+    let lift=u<.8?1-((u-.4)/.4)**3:((u-.8)/.2)**2
+    local(side*32,0,0,()=>{
+     g.scale(side,1)
+     if(u>=.8&&u<.94){
+      for(let j=-2;j<=2;j++)local(0,0,j*.7,()=>line(cream,2,9,0,16,0))
+     }
+     local(-17,24,.92*lift,()=>{
+      g.globalAlpha=Math.min(1,(u-.4)*8,(1-u)*9)
+      line(pen,8,0,0,17,-22);line('#c2733c',4,0,0,17,-22)
+      paint('#7d95a1',8,-23,12,-29,26,-19,22,-13)
+      line(cream,2,12,-27,24,-19)
+     })
+    })
+   }
+  })
+ }
+}
+
 function step(dt){
 for(let q of gates)if(q.broken)q.age+=dt;slamFx=Math.max(0,slamFx-dt);time=Math.max(0,time-dt);p.inv-=dt;if(phase==="prep")p.lock-=dt
 let dx=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dy=+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0),speed=208*dt/(Math.hypot(dx,dy)||1)
@@ -595,8 +645,8 @@ p.a=angle(p,{x:mouse.x*scale,y:mouse.y*scale})
 fx=fx.filter(f=>{f.x+=dt*f.vx;f.y+=dt*f.vy;return (f.t-=dt)>0})
 if(phase==='prep'){
 near=gates.find(q=>!q.done&&dist(p,q)<76&&clear(p,q))
-for(let q of gates){if(q===near&&keys.KeyE&&kits){q.progress+=dt;if(q.progress>=.85){q.done=true;kits--;burst(q,gold);beep(170,.22,'square',40);near=null}}else q.progress=0}
-if(time<=0){phase='fight';time=30;near=null;beep(320,.8,'sawtooth',55)}return}
+for(let q of gates){if(q===near&&keys.KeyE&&kits)build(q,dt);else q.progress=0}
+if(time<=0){for(let q of gates)q.progress=0;phase='fight';time=30;near=null;beep(320,.8,'sawtooth',55)}return}
 if(time<=0&&!(night===5&&boss&&boss.hp>0)){time=0;phase=night===nights.length?'win':'dawn';held=false;beep(330,.8,'triangle',990);return}
 if(time>0&&((spawn-=dt)<=0||night===5&&!boss&&time<=22))spawnEnemy()
 combat(dt)
@@ -640,7 +690,7 @@ g.restore()}
 if(!enemy){
 paint('#925332',-19,-10,-15,-13,-8,-11,-8,10,-17,11,-20,6)
 line('#ffd275',2,-16,-8,-17,4,-15,8)
-drawWeapon()
+if(!near?.progress)drawWeapon()
 }
 local(0,0,enemy?stride*.035:0,()=>{
 oval(0,0,13,12,o.flash>0?cream:skin)
@@ -692,9 +742,7 @@ if(wood)local(-36,10,Math.min(1,age*4)*1.18+.15*Math.sin(age*17)*Math.exp(-age*2
 paint('#8e4b2a',0,-8,34,-8,27,-4,39,-2,25,2,33,7,0,8)
 line('#ffc279',1.6,3,-6,23,-6);line(pen,1,5,3,20,2,16,4)})
 }
-if(q.done)for(let a of [-.24,.24])local(0,0,a,()=>{
-paint('#da9550',-41,-6,39,-7,41,5,-40,7);line('#ffe39c',2,-39,-4,37,-5);line('#96542a',1,-26,2,-10,1,2,3,25,1)
-for(let x of [-32,32])oval(x,0,2,2,'#aaa69b')})
+if(q.done)barricade(q)
 line(col,3,-33,15,5,14,34,15)
 if(q.broken){
 let u=Math.min(1,age/.62),k=1-(1-u)**2
@@ -742,12 +790,13 @@ for(let q of gates){
 let col=q.done?mint:prep?gold:red
 glow(q.x,q.y,60,col+'55')
 entrance(q,col)
-if(q===near&&kits){let x=Math.max(150,Math.min(810*scale,q.x)),y=q.y<300*scale?q.y+64:q.y-63;box(x-75,y-15,150,32,ink);label('HOLD E • BOARD',x,y,15,gold);box(x-75,y+14,150*q.progress/.85,4,mint)}
+if(q===near&&kits){let x=Math.max(150,Math.min(810*scale,q.x)),y=q.y<300*scale?q.y+116:q.y-116;box(x-75,y-15,150,32,ink);label(q.progress?'BOARDING  '+(q.progress<plankTime?'1':'2')+' / 2':'HOLD E • BOARD',x,y,15,gold);box(x-75,y+14,150*q.progress/boardTime,4,mint)}
 }
 for(let f of fx)box(f.x,f.y,4,4,f.col)
 if(boss&&boss.hp)ring(boss)
 for(let o of z)actor(o,true)
 if(p.inv<=0||Math.floor(p.inv*12)%2)actor(p,false)
+if(near&&near.progress) local(near.x,near.y,near.a,()=>barricade(near))
 for(let b of bullets)local(b.x,b.y,Math.atan2(b.vy,b.vx),()=>{box(-17,-1,17,3,'#ffc23b99');dot(0,0,3,'#fffbd7');glow(0,0,14,'#ffa912aa')})
 for(let q of gates)impact(q)
 g.restore()
