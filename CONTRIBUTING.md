@@ -7,7 +7,7 @@
 1. Sign in to GitHub with your own account. Accept the repository invitation if needed. You can play without write access, but you need permission to push to this repository.
 2. Install [GitHub Desktop](https://desktop.github.com/) and sign in. Choose **File → Clone repository → URL**, paste `https://github.com/meilani/deadbolt.git`, pick a local folder and click **Clone**. A clone is a working copy that can exchange changes with GitHub.
 3. Open the cloned folder and double-click **index.html**. Press Enter to play. You can refresh this local page to see edits before anyone else does.
-4. Open [Codex](https://developers.openai.com/codex/app/), sign in, select the cloned **deadbolt** folder as your project and start a new chat. The folder should contain index.html, README.md and AGENTS.md. You can work locally without connecting a GitHub plugin.
+4. Open [Codex](https://developers.openai.com/codex/app/), sign in, select the cloned **deadbolt** folder as your project and start a new chat. The folder should contain index.html, js, css, README.md and AGENTS.md. You can work locally without connecting a GitHub plugin.
 
 ## First prompt
 
@@ -17,7 +17,7 @@
 
 Tell your teammate which feature you're working on. In GitHub Desktop, select **main**, click **Fetch origin**, then **Pull origin** if offered. Under **Current branch**, choose **New branch** and name it `feature/boarding-hint`. A branch keeps your experiment separate from the live game.
 
-> On this branch, add a short title-screen hint that releasing E cancels boarding. Keep all controls and game rules unchanged. Check that the hint fits, explain what changed and tell me how to preview it. Leave the edits local.
+> On this branch, edit titleScreen in js/ui.js to add a short title-screen hint that releasing E cancels boarding. Keep all controls and game rules unchanged. Check that the hint fits, explain what changed and tell me how to preview it. Leave the edits local.
 
 Refresh your local index.html. Check the hint and play through boarding. If something feels wrong, tell Codex what you tried, what you expected and what happened. A screenshot helps.
 
@@ -31,7 +31,7 @@ Refresh your local index.html. Check the hint and play through boarding. If some
 ## Working together
 
 - Start each new feature from an updated main. If you already have unfinished edits, stay on your branch and save them first.
-- Almost everything lives in index.html. Keep changes small and avoid editing the same function at the same time.
+- Check the file map in AGENTS.md and split work by feature. Keep index.html, js and css together. Run the browser checks in README.md before sharing a change.
 - If Git reports a conflict, keep both copies. Ask Codex to explain both versions and propose a combined edit before committing. Avoid force-pushing.
 - Put shared decisions in the repository. For an idea you haven't agreed on, use a GitHub issue. For a lasting project convention, update AGENTS.md. For a new control or game rule, update README.md.
 

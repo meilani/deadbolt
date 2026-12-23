@@ -1,0 +1,152 @@
+function spawnEnemy() {
+  let open = gates.filter((q) => !q.done),
+    q = open[Math.floor(rand() * open.length)];
+  let king = night === 5 && time <= 22 && !boss;
+  if (king) q = open.reduce((a, b) => (dist(a, p) > dist(b, p) ? a : b));
+  waveCount++;
+  let runner = !king && night >= 3 && waveCount % [0, 0, 0, 10, 7, 5][night] === 0;
+  let brute = !king && !runner && night >= 2 && waveCount % [0, 0, 9, 8, 6, 4][night] === 0;
+  let hp = king ? 48 : brute ? 8 : 2;
+  let speed = king
+    ? 107
+    : brute
+      ? 47 + night * 3
+      : runner
+        ? 270 + 20 * (night - 3)
+        : (64 + rand() * 30 + (30 - time) * 1.7) * nights[night - 1].speed;
+  let o = { x: q.x, y: q.y, hp, maxHp: hp, runner, brute, king, speed, flash: 0, a: angle(q, p) };
+  let targets = gates.filter((v) => v.done && !v.attacker);
+  let busy = gates.filter((v) => v.attacker).length;
+  if (!king && targets.length && busy < (night >= 3 ? 2 : 1) && (waveCount % 4 === 3 || brute)) {
+    besiege(targets[Math.floor(rand() * targets.length)], o);
+  } else {
+    breach(q);
+    z.push(o);
+  }
+  if (king) {
+    groan(o);
+    boss = o;
+    o.charge = 0;
+    o.cool = 0;
+    beep(170, 0.85, 'sawtooth', 33);
+  }
+  spawn = ((boss && boss.hp ? 1.8 : 1) * (0.33 + 0.023 * time)) / nights[night - 1].rate;
+}
+function slam(o, dt) {
+  o.cool -= dt;
+  if (o.charge > 0) {
+    o.charge = Math.max(0, o.charge - dt);
+    if (!o.charge) {
+      o.cool = 2.8;
+      slamFx = 0.32;
+      beep(128, 0.46, 'square', 22);
+      burst(o, gold);
+      if (clear(o, p) && dist(o, p) <= slamRadius) hurt(2);
+    }
+    return true;
+  }
+  if (o.cool > 1.95) return true;
+  if (o.cool <= 0 && dist(o, p) < 135 && clear(o, p)) {
+    o.charge = 0.95;
+    beep(105, 0.8, 'triangle', 410);
+    return true;
+  }
+  return false;
+}
+function ring(o) {
+  if (!o.charge && !slamFx) return;
+  local(o.x, o.y, 0, () => {
+    let amount = o.charge ? 1 - o.charge / 0.95 : 1;
+    g.globalAlpha = o.charge ? 1 : slamFx / 0.32;
+    dot(0, 0, slamRadius, '#fd422136');
+    for (let r of [slamRadius, Math.max(0, amount * slamRadius)]) {
+      g.beginPath();
+      g.arc(0, 0, r, 0, tau);
+      g.strokeStyle = r === slamRadius ? red : gold;
+      g.lineWidth = 4;
+      g.stroke();
+    }
+    label('SLAM', 0, 79, 22, cream);
+  });
+}
+function heavy(o) {
+  let k = o.king,
+    size = k ? 2.18 : 1.55;
+  if (k) glow(o.x, o.y, 94, '#ff4d2966');
+  local(o.x, o.y, o.a || 0, () => {
+    g.scale(size, size);
+    let skin = o.flash > 0 ? cream : k ? '#918483' : '#8f978a',
+      metal = k ? '#69212b' : '#304861',
+      rim = k ? '#ce9c52' : '#85a2be';
+    let stride = Math.sin(performance.now() * 0.005) * 3;
+    oval(-2, 3, 23, 23, '#1a112388');
+    for (let s of [-1, 1]) oval(-15 + stride * s, 10 * s, 10, 6, '#3c2930');
+    oval(-4, 0, 17, 21, metal);
+    for (let s of [-1, 1]) {
+      g.save();
+      g.scale(1, s);
+      let x = 18 + s * stride + (o.charge ? 6 : 0);
+      oval(9, 17, 15, 7, skin, -0.18);
+      paint(skin, x - 8, 11, x - 3, 8, x + 6, 9, x + 9, 14, x + 7, 21, x - 3, 22, x - 8, 17);
+      line(metal, 3, x - 6, 10, x - 4, 20);
+      for (let j of [-3, 0, 3]) line(pen, 1, x + 3, 15 + j, x + 7, 15 + j);
+      paint(metal, -17, 12, -7, 25, 4, 24, 10, 15, 3, 8);
+      line(rim, 2, -13, 14, -6, 21, 4, 20);
+      for (let u of [-8, -2, 4]) dot(u, 16, 1.2, rim);
+      line('#0f0c13', 1.3, -8, 11, -7, 17, 0, 19, 5, 16);
+      line(rim, 1, -6, 12, 0, 14, 5, 13);
+      if (k) for (let x of [-6, 1]) paint('#efd59a', x - 3, 21, x - 5, 30, x + 3, 22);
+      g.restore();
+    }
+    paint(skin, -13, -7, -6, -13, 7, -12, 13, -8, 16, 0, 12, 9, 3, 12, -8, 11, -13, 5);
+    for (let j of [-1, 1]) {
+      line(rim, 1, -5, j * 10, 6, j * 10, 12, j * 6);
+      poly('#1c1418', 0, j * 8, 8, j * 9, 9, j * 2, 1, j * 3);
+    }
+    line('#35252b', 1, -5, 0, 8, 0);
+    if (k) {
+      paint('#997646', -5, -12, -18, -17, -11, -6, -23, 0, -11, 6, -18, 17, -5, 12);
+      line(gold, 1, -8, -11, -8, 11);
+      line(gold, 1, -19, 0, -12, -3);
+      diamond(-10, 0, 3, '#a52043');
+    } else {
+      paint('#627990', -4, -12, -10, -10, -14, 0, -10, 10, -4, 12);
+      line(rim, 2, -7, -9, -10, 0, -7, 9);
+    }
+    for (let s of [-1, 1]) {
+      oval(4, s * 6, 4, 4, pen);
+      dot(5, s * 6, 2.3, k ? gold : red);
+      line(pen, 2, -1, s * 10, 3, s * 2);
+    }
+    paint('#171316', 8, -6, 14, -5, 16, 0, 14, 5, 8, 6);
+    for (let j of [-4, -2, 0, 2, 4]) line(rim, 1, 9, j, 14 - Math.abs(j) * 0.5, j);
+    for (let s of [-1, 1]) {
+      line('#453329', 1, -3, 8 * s, 2, 11 * s, 7, 9 * s);
+      dot(2, 10 * s, 1, gold);
+    }
+  });
+  if (!k) {
+    box(o.x - 24, o.y - 47, 48, 7, ink);
+    box(o.x - 23, o.y - 46, (46 * o.hp) / o.maxHp, 5, '#9ae0ec');
+  }
+}
+function moveZombies(dt) {
+  z = z.filter((o) => o.hp);
+  let costs;
+  for (let o of z) {
+    o.flash -= dt;
+    if (o.king && slam(o, dt)) {
+      if (!p.hp) return;
+      continue;
+    }
+    let goal = clear(o, p, 12) ? p : chase(o, (costs ??= routeCosts()));
+    o.a = angle(o, goal);
+    let move = Math.min(dist(o, goal), o.speed * dt);
+    o.x += Math.cos(o.a) * move;
+    o.y += Math.sin(o.a) * move;
+    if (clear(o, p) && dist(p, o) < (o.king ? 47 : o.brute ? 36 : 27)) {
+      hurt(1);
+      if (!p.hp) return;
+    }
+  }
+}

@@ -53,7 +53,7 @@ Weapons have three upgrades each. Buy up to four extra boards for a total of nin
 
 ## Play locally
 
-Download or clone this repository, then open index.html in a desktop browser. No installation or build step is needed.
+Clone the repository or extract the whole ZIP, then open index.html in a desktop browser. Keep js/ and css/ next to index.html. No server, build step or package installation is needed to play.
 
 | Control | Action |
 | --- | --- |
@@ -75,4 +75,18 @@ Both guns reload automatically when empty, even while another weapon is equipped
 
 ## Development
 
-The HTML, CSS, Canvas graphics, synthesized sounds and game logic are in index.html. Refresh the browser after editing to test changes. Cabin.png is a preview and is optional for gameplay.
+See [AGENTS.md](AGENTS.md) for a file map. The game uses ordered, deferred scripts. Keep paths relative so both local play and GitHub Pages under /deadbolt/ work.
+
+### Browser checks
+
+For development, install Node.js 22 or newer. In the project folder run these commands once, then repeat the last command after edits.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The suite opens the game directly and under a local /deadbolt/ URL, simulates missing resources and checks controls, barricades, paths, combat, shopping and all five night transitions. It speeds up progression by setting up specific game states in the test browser. Play a full run to judge timing, audio balance and difficulty.
+
+To check a deployed build, set the PAGES_URL environment variable to its full URL with a trailing slash before running npm test. Only use a deployment that contains this version of the game. The suite runs the gameplay scenarios there and keeps the missing-file simulation local.

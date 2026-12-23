@@ -8,7 +8,27 @@ Check the current branch and working tree before editing. Preserve unrelated wor
 
 ## Game and code
 
-- Edit the repository's index.html. It contains HTML, CSS, Canvas drawing, JavaScript and synthesized Web Audio. Cabin.png is a README preview. A standalone exported copy may be stale.
+- Open the repository's index.html. It declares the scripts and displays startup errors. Keep js/ and css/ beside it. Do not edit the old standalone export. Cabin.png is a preview.
+- Use classic deferred scripts with relative URLs. They share a global scope. Load config first, drawing primitives before scenery, and game last. Avoid global name collisions, async script tags, module imports and runtime fetches that break file:// play.
+- Edit the smallest relevant file. The following paths are relative to js/.
+
+| File | Responsibility |
+| --- | --- |
+| config.js | Shared state, difficulty, base loadout, gate and board constants |
+| game.js | Startup, reset, night transitions, simulation step and frame loop |
+| player.js | Input, movement, damage to the player and pause |
+| weapons.js | Weapon selection, combat, drawing weapons and projectile motion |
+| zombies.js | Spawns, movement, Warden attacks and heavy enemy art |
+| barricades.js | Building, siege, breaches, gate art and feedback |
+| maps.js | Geometry, line of sight, pathfinding and partitions |
+| scenery.js | Static location art, light and texture caches |
+| graphics.js | Drawing primitives, actors, atmosphere and effects |
+| audio.js | Web Audio, mix controls, music and effects |
+| shop.js | Prices, purchases and shop rendering |
+| ui.js | Title, HUD, menus and scene composition |
+
+The outer page styling lives in css/style.css.
+
 - Keep the game playable by opening index.html directly in a desktop browser. No build step or server is currently required. Prefer the existing browser APIs for small changes.
 - Preserve the overhead view, original gothic artwork and readable threats. Keep entrance states, enemy silhouettes, the Warden's warning ring and the player visible in dark rooms.
 - Keep the existing rules and balance unless the request changes them. A visual or audio change should leave hitboxes, timing and enemy selection intact. Use a separate random stream for new cosmetic effects.
@@ -18,10 +38,10 @@ Check the current branch and working tree before editing. Preserve unrelated wor
 
 ## Check the change
 
-Open index.html, start with Enter and inspect the browser console for errors. Exercise the affected features. There is no committed automated test suite. Report what you actually checked and what remains untested.
+Open index.html, start with Enter and inspect the browser console for errors. Exercise the affected features. Run npm test from the repository root after code changes. See README.md for one-time setup. The Playwright scenarios in tests/game.test.cjs use real Chromium and exercise game state directly to reach later nights. Add a regression case for changed behavior. If you add a new runtime file, include it in the HTML and test the extracted ZIP. Report what you actually checked and what remains untested.
 
 - Boarding and combat: release E early without spending a board, finish one barricade, then check damage, break-in and weapon switching. Try mouse aim and Space.
 - Progression: buy an upgrade, start the next night and verify cash, equipment and new boards. For late-game changes, check runners, Brutes, the Warden and retry.
 - Layout and presentation: verify reachable entrances, blocked shots, enemy routes, legible prompts and the shop. Check music, effects and pause if audio changed.
 
-Keep test shortcuts out of the shipped game. Update README.md when player-facing rules or controls change. Summarize the diff and give the contributor a quick way to try it. Respect the requested publishing scope. Changes merged to main can go live via GitHub Pages.
+Keep Node and Playwright development-only. Never commit node_modules, browser downloads, or test artifacts. Keep test shortcuts out of the shipped game. Update README.md when player-facing rules or controls change. Summarize the diff and give the contributor a quick way to try it. Respect the requested publishing scope. Changes merged to main can go live via GitHub Pages.
