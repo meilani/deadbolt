@@ -34,6 +34,7 @@ Earn $5 per regular zombie, $15 per runner, $25 per Brute and $100 for the Warde
 | 2 | Baseball bat | $150 | 12 more pixels of reach and faster swings |
 | 3 | Shotgun | $160 | One extra shell and two more pellets per shot |
 | 4 | Boards | $100 | One extra board every night |
+| 5 | Dodge roll | $140 | 0.4 seconds off the cooldown per tier, down to 1.3 seconds after three upgrades |
 
 Weapons have three upgrades each. Buy up to four extra boards for a total of nine.
 
@@ -63,7 +64,7 @@ Clone the repository or extract the whole ZIP, then open index.html in a desktop
 | 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
 | Mouse and left click | Aim and attack |
 | Hold Space | Auto-aim and attack with a gun, or swing the bat repeatedly |
-| Shift | Roll through zombies during combat. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Recharges in 2.5 seconds. |
+| Shift | Roll through zombies during combat. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Starts with a 2.5-second cooldown. |
 | P | Pause or resume |
 
 ## Weapons

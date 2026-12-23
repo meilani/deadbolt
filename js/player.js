@@ -1,5 +1,7 @@
 const rollDuration = 0.24;
-const rollCooldown = 2.5;
+function rollCooldown(tier = levels[4]) {
+  return (25 - 4 * tier) / 10;
+}
 
 function movement() {
   return {
@@ -13,7 +15,7 @@ function dodge() {
   const { dx, dy } = movement();
   p.roll.angle = dx || dy ? Math.atan2(dy, dx) : angle(p, { x: mouse.x * scale, y: mouse.y * scale });
   p.roll.left = rollDuration;
-  p.roll.cooldown = rollCooldown;
+  p.roll.cooldown = rollCooldown();
   p.roll.guard = rollDuration + 0.1;
   p.swing = p.tap = p.flash = 0;
   play('scrape', 0.16, 1.5);
@@ -35,7 +37,7 @@ onkeydown = (e) => {
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dodge();
-  if (phase === 'dawn' && /^(Digit|Numpad)[1-4]$/.test(e.code)) {
+  if (phase === 'dawn' && /^(Digit|Numpad)[1-5]$/.test(e.code)) {
     buy(+e.code.slice(-1) - 1);
     return;
   }
@@ -63,7 +65,7 @@ c.onmousemove = (e) => {
 c.onmousedown = (e) => {
   if (e.button) return;
   c.onmousemove(e);
-  if (phase === 'dawn' && hover !== 4) {
+  if (phase === 'dawn' && hover !== items.length) {
     if (hover >= 0) buy(hover);
     return;
   }

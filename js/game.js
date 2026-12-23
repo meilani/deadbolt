@@ -3,7 +3,7 @@ function reset() {
   night = 1;
   kills = 0;
   cash = 0;
-  levels = [0, 0, 0, 0];
+  levels = items.map(() => 0);
   prepareNight(0);
 }
 function prepareNight(slot) {

@@ -169,7 +169,7 @@ function displayHud(prep) {
     const remaining = p.roll.cooldown;
     label(remaining ? 'ROLL  ' + (Math.ceil(remaining * 10) / 10).toFixed(1) + 's' : 'SHIFT  ROLL', 265, 39, 15, remaining ? bone : gold);
     box(209, 52, 112, 2, bronze);
-    box(209, 52, 112 * (1 - remaining / rollCooldown), 2, gold);
+    box(209, 52, 112 * (1 - remaining / rollCooldown()), 2, gold);
   } else label('BOARDS   ' + kits + ' / ' + limit, 265, 42, 16, cream);
   let stage = prep
     ? kits

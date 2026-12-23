@@ -295,3 +295,42 @@ scenario('roll escapes a corner, avoids a slam and has a cooldown', () => {
   advance(26);
   if (p.x <= 230 * scale || p.x >= walls[0].l - 16) throw Error('partition collision');
 });
+
+scenario('roll upgrades change recharge across nights and reset on restart', () => {
+  reset();
+  phase = 'dawn';
+  cash = 139;
+  onkeydown({ code: 'Digit5' });
+  if (cash !== 139 || levels[4]) throw Error('overspend');
+  cash = 1000;
+  const click = (x, y) => {
+    const r = c.getBoundingClientRect();
+    c.onmousedown({ button: 0, clientX: r.left + x * r.width / 960, clientY: r.top + y * r.height / 580 });
+  };
+  click(400, 410);
+  if (phase !== 'dawn' || cash !== 860 || rollCooldown() !== 2.1) throw Error('first tier');
+  draw();
+  click(480, 522);
+  if (night !== 2 || phase !== 'prep') throw Error('shop exit');
+  phase = 'fight';
+  dodge();
+  if (p.roll.cooldown !== 2.1) throw Error('carry');
+  phase = 'dawn';
+  onkeydown({ code: 'Digit5' });
+  if (rollCooldown() !== 1.7) throw Error('second tier');
+  onkeydown({ code: 'Numpad5' });
+  buy(4);
+  draw();
+  if (cash !== 400 || levels[4] !== 3) throw Error('price or cap');
+  start();
+  phase = 'fight';
+  dodge();
+  for (let i = 0; i < 129; i++) movePlayer(0.01);
+  dodge();
+  if (p.roll.left) throw Error('early roll');
+  movePlayer(0.02);
+  dodge();
+  if (p.roll.cooldown !== 1.3) throw Error('max tier');
+  reset();
+  if (rollCooldown() !== 2.5) throw Error('restart');
+});
