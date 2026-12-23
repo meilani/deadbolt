@@ -350,3 +350,39 @@ scenario('roll upgrades change recharge across nights and reset on restart', () 
   reset();
   if (rollCooldown() !== 2.5) throw Error('restart');
 });
+
+scenario('Warden entrance shakes only the arena and switches music once', () => {
+  initSound();
+  reset();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  time = 0.005;
+  const oldBus = scoreBus;
+  const notes = [];
+  const original = play;
+  play = (...args) => {
+    if (args[5]) notes.push(args[0]);
+    return original(...args);
+  };
+  step(0.01);
+  if (!boss.arrival || scoreBus === oldBus || beat !== 1 || !notes.includes('organ'))
+    throw Error('missing entrance');
+  const bus = scoreBus;
+  const image = g.drawImage;
+  let offset;
+  g.drawImage = function (...args) {
+    offset ??= this.getTransform().f;
+    return image.apply(this, args);
+  };
+  draw();
+  if ((!reducedMotion.matches && !offset) || (reducedMotion.matches && offset) || !g.getTransform().isIdentity)
+    throw Error('camera offset');
+  for (let i = 0; i < 85; i++) step(0.01);
+  if (boss.arrival || scoreBus !== bus || beat < 4) throw Error('entrance repeated or music stalled');
+  offset = undefined;
+  draw();
+  if (offset !== 0) throw Error('camera did not settle');
+  musicButton.click();
+  if (!musicOff || !scoreBus.gain) throw Error('music toggle');
+});

@@ -1,3 +1,4 @@
+const arrivalDuration = 0.78;
 function spawnEnemy(king = false) {
   let open = gates.filter((q) => !q.done),
     q = open[Math.floor(rand() * open.length)];
@@ -23,11 +24,14 @@ function spawnEnemy(king = false) {
     z.push(o);
   }
   if (king) {
+    o.arrival = arrivalDuration;
+    resetSound();
+    play('blast', 0.35, 0.48, stereo(o), 0, false, 0.8);
     groan(o);
     boss = o;
     o.charge = 0;
     o.cool = 0;
-    beep(170, 0.85, 'sawtooth', 33);
+    if (audio && !muted) score();
   }
   // Preserve the lighter spawn rate in the latter part of the final wave.
   const spacing = night === nights.length && time <= 22 ? 1.8 : 1;

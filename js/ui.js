@@ -249,9 +249,17 @@ function bossBar() {
   if (live) box(327, 90, (306 * boss.hp) / boss.maxHp, 5, red);
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function draw() {
-  g.drawImage(haunt(night), 0, 0);
   g.save();
+  if (phase === 'fight' && boss?.arrival && !reducedMotion.matches) {
+    const t = arrivalDuration - boss.arrival;
+    const strength = (boss.arrival / arrivalDuration) ** 2;
+    // Fill the exposed edges and move only the world, never the HUD.
+    box(0, 0, 960, 580, ink);
+    g.translate(7 * strength * Math.sin(93 * t), 9 * strength * Math.cos(69 * t));
+  }
+  g.drawImage(haunt(night), 0, 0);
   g.scale(1 / scale, 1 / scale);
   atmosphere();
   partitions();

@@ -72,6 +72,7 @@ function start() {
 
 function step(dt) {
   for (let q of gates) if (q.broken) q.age += dt;
+  if (boss?.arrival) boss.arrival = Math.max(0, boss.arrival - dt);
   slamFx = Math.max(0, slamFx - dt);
   time = Math.max(0, time - dt);
   p.inv -= dt;

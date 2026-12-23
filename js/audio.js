@@ -128,6 +128,15 @@ function makeSounds() {
         0.06 * a)
     );
   });
+  // Short pipe-organ chords and a falling drum pitch for the Warden's march.
+  sample('organ', 0.86, (t, u) => {
+    const a = tau * 130.813 * t;
+    return (1 - decay(t, 65)) * (1 - u ** 3) ** 2 *
+      (s(a) + 0.52 * s(2 * a) + 0.29 * s(3.006 * a) + 0.16 * s(4 * a));
+  });
+  sample('drum', 0.95, (t, u, n, a, b) =>
+    decay(t, 5) * (s(tau * 52 * t + 15 * (1 - decay(t, 34))) + 0.8 * b + decay(t, 28) * a)
+  );
   // Irregular glottal pulses passed through moving vowel resonances.
   for (let m = 0; m < 3; m++) {
     let phase = 0,
@@ -258,9 +267,28 @@ function knock(q, heavy = false, snap = false, vol = 1) {
   if (!q.door) play('pane', vol * 0.075, rate * 1.21, pan, 0.09);
   if (snap) play('crack', 0.29, 1.06, pan, 0.03);
 }
+function wardenScore() {
+  // Eight bars of eighth notes, with a descending bass and a higher answering phrase.
+  const i = beat++ % 64;
+  const bar = Math.floor(i / 8);
+  const step = i % 8;
+  const root = [0, 0, -4, -5, 0, -2, -4, -5][bar];
+  const tune = n => 2 ** (n / 12);
+  if (!step) {
+    play('bow', 0.11, tune(root), -0.2, 0, true);
+    play('bell', 0.095, tune(root - 12), 0.28, 0, true);
+  }
+  if ([0, 3, 4, 6].includes(step))
+    play('drum', step % 4 ? 0.09 : 0.19, step % 4 ? 1.4 : 1, 0, 0, true);
+  const note = (bar % 2 ? [12, 11, 7, null, 8, 7, 3, 1] : [0, null, 7, 3, 0, null, 7, 12])[step];
+  if (note !== null) play('organ', 0.085, tune(root + note), -0.18, 0, true);
+  if (bar >= 4 && step % 2 === 0)
+    play('organ', 0.05, tune(root + [19, 15, 14, 12][step / 2]), 0.32, 0, true);
+  pulse += 0.25;
+}
 function score() {
-  let fight = phase === 'fight',
-    king = boss && boss.hp > 0;
+  if (boss?.hp) return wardenScore();
+  let fight = phase === 'fight';
   let i = beat++ % 32,
     root = [0, -2, -5, -1][Math.floor(i / 8)],
     tune = (x) => 2 ** (x / 12);
@@ -272,11 +300,11 @@ function score() {
   let note = { 0: 12, 3: 11, 5: 7, 8: 3, 12: 7, 14: 8, 17: 11, 19: 6, 23: 3, 24: 2, 27: 1, 30: 0 }[i];
   if (note !== undefined) play('bell', 0.076, tune(note), 0.46 * sinePan(i), 0, true);
   if (fight) {
-    play('heart', king ? 0.146 : 0.084, tune(root), 0, 0, true);
-    if (king || i % 2 === 0) play('heart', 0.06, 1.27, 0, 0.19, true);
+    play('heart', 0.084, tune(root), 0, 0, true);
+    if (i % 2 === 0) play('heart', 0.06, 1.27, 0, 0.19, true);
     if (i % 4 === 2) play('bow', 0.048, tune(root + 19), -0.5, 0, true);
   }
-  pulse += king ? 0.56 : fight ? 0.76 : 1.08;
+  pulse += fight ? 0.76 : 1.08;
 }
 function sinePan(i) {
   return Math.sin(i * 3.81);

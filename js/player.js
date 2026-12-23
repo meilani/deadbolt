@@ -97,6 +97,6 @@ function movePlayer(dt) {
     ny = Math.min(501 * scale, Math.max(132 * scale, p.y + dy * speed));
   if (clear(p, { x: nx, y: p.y }, 16)) p.x = nx;
   if (clear(p, { x: p.x, y: ny }, 16)) p.y = ny;
-  if (!rolling) soundStep(dt, Math.hypot(p.x - lastX, p.y - lastY));
+  soundStep(dt, rolling ? 0 : Math.hypot(p.x - lastX, p.y - lastY));
   p.a = angle(p, { x: mouse.x * scale, y: mouse.y * scale });
 }
