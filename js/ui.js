@@ -190,7 +190,8 @@ function displayHud(prep) {
     prep ? gold : red,
     1
   );
-  serif('00:' + String(Math.ceil(time)).padStart(2, '0'), 480, 42, 29, cream, 2);
+  if (boss && phase === 'fight') serif('FINAL DUEL', 480, 42, 21, cream, 2);
+  else serif('00:' + String(Math.ceil(time)).padStart(2, '0'), 480, 42, 29, cream, 2);
   let attacked = gates.filter((q) => q.attacker).length;
   serif('ENTRANCES', 693, 17, 12, bone, 1);
   label(
@@ -236,7 +237,7 @@ function bossBar() {
   box(321, 67, 318, 30, '#11121bec');
   label(
     !boss
-      ? 'THE WARDEN ARRIVES IN ' + Math.ceil(Math.max(0, time - 22)) + 's'
+      ? 'THE WARDEN ARRIVES IN ' + Math.ceil(time) + 's'
       : live
         ? (boss.charge ? 'DODGE THE SLAM!' : 'THE WARDEN') + '   ' + boss.hp + ' / 48'
         : 'WARDEN DEFEATED',

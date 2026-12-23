@@ -1,7 +1,6 @@
-function spawnEnemy() {
+function spawnEnemy(king = false) {
   let open = gates.filter((q) => !q.done),
     q = open[Math.floor(rand() * open.length)];
-  let king = night === 5 && time <= 22 && !boss;
   if (king) q = open.reduce((a, b) => (dist(a, p) > dist(b, p) ? a : b));
   waveCount++;
   let runner = !king && night >= 3 && waveCount % [0, 0, 0, 10, 7, 5][night] === 0;
@@ -30,7 +29,9 @@ function spawnEnemy() {
     o.cool = 0;
     beep(170, 0.85, 'sawtooth', 33);
   }
-  spawn = ((boss && boss.hp ? 1.8 : 1) * (0.33 + 0.023 * time)) / nights[night - 1].rate;
+  // Preserve the lighter spawn rate in the latter part of the final wave.
+  const spacing = night === nights.length && time <= 22 ? 1.8 : 1;
+  spawn = (spacing * (0.33 + 0.023 * time)) / nights[night - 1].rate;
 }
 function slam(o, dt) {
   o.cool -= dt;

@@ -94,7 +94,13 @@ function step(dt) {
     }
     return;
   }
-  if (time <= 0 && !(night === 5 && boss && boss.hp > 0)) {
+  if (time === 0 && night === nights.length && !boss) {
+    // End the horde without awarding kills or resetting the player's loadout.
+    z = [];
+    for (const q of gates) q.attacker = null;
+    spawnEnemy(true);
+  }
+  if (time === 0 && !boss?.hp) {
     time = 0;
     phase = night === nights.length ? 'win' : 'dawn';
     resetSound();
@@ -103,7 +109,7 @@ function step(dt) {
     return;
   }
   for (let q of gates) pound(q, dt);
-  if (time > 0 && ((spawn -= dt) <= 0 || (night === 5 && !boss && time <= 22))) spawnEnemy();
+  if (time > 0 && (spawn -= dt) <= 0) spawnEnemy();
   combat(dt);
   moveBullets(dt);
   moveZombies(dt);

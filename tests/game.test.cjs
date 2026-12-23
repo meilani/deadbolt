@@ -204,7 +204,7 @@ scenario('weapon selection, melee arc, shotgun spread, pistol and reload', () =>
   advance(120);
   if (p.weapons[0].rounds !== 10) throw Error('reload');
 });
-scenario('shop, five nights, boss overtime, victory, loss and reset', () => {
+scenario('shop, five nights, separate Warden duel, victory, loss and reset', () => {
   reset();
   for (let i = 1; i <= 5; i++) {
     if (night !== i || phase !== 'prep' || time !== 12 + 4 * i) throw Error('night ' + i);
@@ -213,12 +213,28 @@ scenario('shop, five nights, boss overtime, victory, loss and reset', () => {
     if (phase !== 'fight' || time !== 30) throw Error('attack');
     for (let j = 0; j < 20; j++) damage({ x: 300, y: 300, hp: 2 }, 2);
     if (i === 5) {
-      time = 22.001;
-      step(0.01);
-      if (!boss || boss.hp !== 48) throw Error('boss');
+      for (const remaining of [22.001, 8, 0.02]) {
+        time = remaining;
+        spawn = 0;
+        step(0.01);
+        if (boss || z.some(o => o.king)) throw Error('early Warden');
+      }
+      if (!z.length) throw Error('missing wave');
+      gates[0].done = true;
+      besiege(gates[0], { hp: 2 });
+      const before = { cash, kills };
+      p.hp = 3;
+      p.weapons[0].rounds = 4;
       time = 0.001;
       step(0.01);
-      if (phase !== 'fight') throw Error('premature win');
+      if (phase !== 'fight' || time !== 0 || !boss?.king || boss.hp !== 48) throw Error('duel');
+      const warden = boss;
+      draw();
+      for (let j = 0; j < 150; j++) step(0.01);
+      if (boss !== warden || z.length !== 1 || z[0] !== boss || gates.some(q => q.attacker))
+        throw Error('duel must stay one on one');
+      if (cash !== before.cash || kills !== before.kills || p.hp !== 3 || p.weapons[0].rounds !== 4)
+        throw Error('duel carryover');
       damage(boss, 48);
       step(0.01);
       if (phase !== 'win') throw Error('victory');

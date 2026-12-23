@@ -76,7 +76,7 @@ function shop() {
       'Blue Brutes take 8 hits. Health and ammo refill.',
       'Orange runners are fast. Keep moving!',
       'Expect more Brutes and runners.',
-      'Kill the Warden AND survive. Dodge the red slam ring.',
+      'At zero, face the Warden alone. Dodge the red ring.',
     ][night],
     480,
     485,
