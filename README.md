@@ -1,5 +1,7 @@
 # Deadbolt
 
+[Play Deadbolt](https://meilani.github.io/deadbolt/) · [First time using Codex? Start here](CONTRIBUTING.md) · [Project instructions](AGENTS.md)
+
 Survive five nights of zombie attacks across five hand-drawn locations. On night one you have 16 seconds to barricade five of eight entrances. When time runs out, survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
 
 ![The cabin during a zombie attack](Cabin.png)
