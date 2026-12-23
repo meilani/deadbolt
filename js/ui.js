@@ -134,7 +134,7 @@ function titleScreen() {
   label('Survive five nights and defeat the Warden.', 480, 308, 19, cream);
   label('Move with WASD. Hold E to barricade doors and windows.', 480, 346, 16, bone);
   label('Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
-  label('Earn cash for kills. Buy upgrades between nights.', 480, 396, 16, bone);
+  label('Cornered? Press Shift to roll through zombies.', 480, 396, 16, bone);
   gothicButton(338, 431, 284, 46, 'ENTER   /   BEGIN');
   serif('I     •     THE CABIN', 480, 505, 12, gold, 2);
   for (let j of [-1, 1]) {
@@ -165,7 +165,12 @@ function displayHud(prep) {
     }
   }
   serif(estates[night - 1], 265, 18, 12, gold, 1);
-  label('BOARDS   ' + kits + ' / ' + limit, 265, 42, 16, cream);
+  if (phase === 'fight') {
+    const remaining = p.roll.cooldown;
+    label(remaining ? 'ROLL  ' + (Math.ceil(remaining * 10) / 10).toFixed(1) + 's' : 'SHIFT  ROLL', 265, 39, 15, remaining ? bone : gold);
+    box(209, 52, 112, 2, bronze);
+    box(209, 52, 112 * (1 - remaining / rollCooldown), 2, gold);
+  } else label('BOARDS   ' + kits + ' / ' + limit, 265, 42, 16, cream);
   let stage = prep
     ? kits
       ? 'BARRICADE'
@@ -278,7 +283,7 @@ function draw() {
   }
   if (boss && boss.hp) ring(boss);
   for (let o of z) actor(o, true);
-  if (p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);
+  if (p.roll.left > 0 || p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);
   if (near && near.progress) local(near.x, near.y, near.a, () => barricade(near));
   for (let b of bullets)
     local(b.x, b.y, Math.atan2(b.vy, b.vx), () => {

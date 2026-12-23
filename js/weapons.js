@@ -48,6 +48,7 @@ function combat(dt) {
   p.lock -= dt;
   p.flash -= dt;
   p.swing -= dt;
+  if (p.roll.left > 0) return;
   let w = p.weapons[p.slot],
     bat = p.slot === 1,
     shotgun = p.slot === 2;

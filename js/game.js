@@ -32,6 +32,7 @@ function prepareNight(slot) {
     flash: 0,
     hp: 5,
     inv: 0,
+    roll: { left: 0, guard: 0, cooldown: 0, angle: 0 },
     a: 0,
   };
   z = [];

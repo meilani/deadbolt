@@ -63,6 +63,7 @@ Clone the repository or extract the whole ZIP, then open index.html in a desktop
 | 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
 | Mouse and left click | Aim and attack |
 | Hold Space | Auto-aim and attack with a gun, or swing the bat repeatedly |
+| Shift | Roll through zombies during combat. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Recharges in 2.5 seconds. |
 | P | Pause or resume |
 
 ## Weapons

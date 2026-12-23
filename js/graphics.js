@@ -94,7 +94,19 @@ function actor(o, enemy) {
     heavy(o);
     return;
   }
-  local(o.x, o.y, o.a || 0, () => {
+  const rolling = !enemy && p.roll.left > 0;
+  local(o.x, o.y, rolling ? p.roll.angle : o.a || 0, () => {
+    if (rolling) {
+      const progress = 1 - p.roll.left / rollDuration;
+      const tuck = Math.sin(Math.PI * progress);
+      for (let s of [-1, 1]) {
+        poly('#9ce4d5a0', -8, s * 13, -8 - 48 * tuck, s * 10, -12, s * 16);
+        line('#f6d690', 2, -3, s * 19, -3 - 21 * tuck, s * 17);
+      }
+      g.rotate(progress * Math.PI * 2);
+      g.scale(1 - tuck * 0.26, 1 - tuck * 0.13);
+      step = 0;
+    }
     let skin = enemy ? '#a3a289' : '#cc9d72',
       cloth = enemy ? (o.runner ? '#994120' : '#584e44') : '#344e50';
     if (o.runner) {
@@ -138,7 +150,7 @@ function actor(o, enemy) {
       }
       g.restore();
     }
-    if (!enemy && !near?.progress) drawWeapon();
+    if (!enemy && !rolling && !near?.progress) drawWeapon();
     local(0, 0, enemy ? step * 0.04 : 0, () => {
       if (enemy) {
         paint(

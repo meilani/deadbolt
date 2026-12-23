@@ -243,3 +243,55 @@ scenario('shop, five nights, boss overtime, victory, loss and reset', () => {
   if (boss || cash || kills || levels.some(Boolean) || kits !== 5 || night !== 1)
     throw Error('restart');
 });
+
+scenario('roll escapes a corner, avoids a slam and has a cooldown', () => {
+  reset();
+  const press = code => onkeydown({ code });
+  const advance = n => {
+    for (let i = 0; i < n; i++) step(0.01);
+  };
+  press('ShiftLeft');
+  if (p.roll.left) throw Error('roll during preparation');
+  phase = 'fight';
+  spawn = 100;
+  paused = true;
+  press('ShiftRight');
+  if (p.roll.left) throw Error('roll while paused');
+  paused = false;
+  p.x = 100;
+  p.y = 132;
+  z = [115, 145, 180, 210].map(x => ({ x, y: 132, hp: 2, speed: 40, flash: 0 }));
+  press('KeyD');
+  press('ShiftRight');
+  onkeyup({ code: 'KeyD' });
+  held = true;
+  advance(8);
+  draw();
+  slam({ x: p.x, y: p.y, charge: 0.01, cool: 0 }, 0.01);
+  if (bullets.length || !slamFx) throw Error('attack or slam timing');
+  held = false;
+  advance(17);
+  if (p.hp !== 5 || Math.abs(p.x - 265) > 0.01 || p.y !== 132) throw Error('corner escape');
+  press('ShiftLeft');
+  if (p.roll.left) throw Error('cooldown bypass');
+  advance(11);
+  hurt(1);
+  if (p.hp !== 4) throw Error('protection lasted too long');
+  z = [];
+  advance(216);
+  mouse = { x: 0, y: 132 };
+  onkeydown({ code: 'ShiftLeft', repeat: true });
+  if (p.roll.left) throw Error('repeat');
+  press('ShiftLeft');
+  advance(26);
+  if (Math.abs(p.x - 100) > 0.01) throw Error('cursor roll after recharge');
+  night = 2;
+  prepareNight(0);
+  phase = 'fight';
+  p.x = 230 * scale;
+  p.y = 180 * scale;
+  press('ArrowRight');
+  press('ShiftLeft');
+  advance(26);
+  if (p.x <= 230 * scale || p.x >= walls[0].l - 16) throw Error('partition collision');
+});

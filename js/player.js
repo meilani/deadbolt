@@ -1,5 +1,26 @@
+const rollDuration = 0.24;
+const rollCooldown = 2.5;
+
+function movement() {
+  return {
+    dx: Number(!!(keys.KeyD || keys.ArrowRight)) - Number(!!(keys.KeyA || keys.ArrowLeft)),
+    dy: Number(!!(keys.KeyS || keys.ArrowDown)) - Number(!!(keys.KeyW || keys.ArrowUp)),
+  };
+}
+
+function dodge() {
+  if (phase !== 'fight' || paused || p.roll.cooldown > 0) return;
+  const { dx, dy } = movement();
+  p.roll.angle = dx || dy ? Math.atan2(dy, dx) : angle(p, { x: mouse.x * scale, y: mouse.y * scale });
+  p.roll.left = rollDuration;
+  p.roll.cooldown = rollCooldown;
+  p.roll.guard = rollDuration + 0.1;
+  p.swing = p.tap = p.flash = 0;
+  play('scrape', 0.16, 1.5);
+}
+
 function hurt(amount) {
-  if (p.inv > 0) return;
+  if (p.inv > 0 || p.roll.guard > 0) return;
   p.inv = 1;
   beep(85, 0.36, 'square', 32);
   p.hp = Math.max(0, p.hp - amount);
@@ -13,6 +34,7 @@ onkeydown = (e) => {
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dodge();
   if (phase === 'dawn' && /^(Digit|Numpad)[1-4]$/.test(e.code)) {
     buy(+e.code.slice(-1) - 1);
     return;
@@ -53,15 +75,26 @@ c.onmousedown = (e) => {
 };
 onmouseup = () => (held = false);
 function movePlayer(dt) {
-  let dx = +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0),
-    dy = +(keys.KeyS || keys.ArrowDown || 0) - (keys.KeyW || keys.ArrowUp || 0),
-    speed = (208 * dt) / (Math.hypot(dx, dy) || 1);
+  const roll = p.roll;
+  roll.guard = Math.max(0, roll.guard - dt);
+  roll.cooldown = Math.max(0, roll.cooldown - dt);
+  let { dx, dy } = movement();
+  let speed = (208 * dt) / (Math.hypot(dx, dy) || 1);
+  const rolling = roll.left > 0;
+  if (rolling) {
+    // Ease out over 165 world units, using the same wall checks as walking.
+    const before = roll.left / rollDuration;
+    roll.left = Math.max(0, roll.left - dt);
+    speed = 165 * (before ** 2 - (roll.left / rollDuration) ** 2);
+    dx = Math.cos(roll.angle);
+    dy = Math.sin(roll.angle);
+  }
   let lastX = p.x,
     lastY = p.y;
   let nx = Math.min(860 * scale, Math.max(100 * scale, p.x + dx * speed)),
     ny = Math.min(501 * scale, Math.max(132 * scale, p.y + dy * speed));
   if (clear(p, { x: nx, y: p.y }, 16)) p.x = nx;
   if (clear(p, { x: p.x, y: ny }, 16)) p.y = ny;
-  soundStep(dt, Math.hypot(p.x - lastX, p.y - lastY));
+  if (!rolling) soundStep(dt, Math.hypot(p.x - lastX, p.y - lastY));
   p.a = angle(p, { x: mouse.x * scale, y: mouse.y * scale });
 }
