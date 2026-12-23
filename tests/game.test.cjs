@@ -1,0 +1,245 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const fs = require('node:fs');
+const http = require('node:http');
+const root = path.resolve(__dirname, '..');
+const disk = pathToFileURL(path.join(root, 'index.html')).href;
+const files = new Map([['index.html', 'text/html']]);
+for (const folder of ['js', 'css']) {
+  for (const name of fs.readdirSync(path.join(root, folder))) {
+    files.set(folder + '/' + name, folder === 'js' ? 'text/javascript' : 'text/css');
+  }
+}
+let browser, server, hosted;
+before(async () => {
+  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
+  server = http.createServer((req, res) => {
+    const prefix = '/deadbolt/';
+    const key = req.url.startsWith(prefix) ? req.url.slice(prefix.length) || 'index.html' : '';
+    if (!files.has(key)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': files.get(key) + '; charset=utf-8' });
+    fs.createReadStream(path.join(root, key)).pipe(res);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  hosted = 'http://127.0.0.1:' + server.address().port + '/deadbolt/';
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function visit(url, exercise) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('requestfailed', (r) => errors.push(r.url()));
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  try {
+    await page.goto(url);
+    assert.deepEqual(errors, []);
+    assert.equal(await page.locator('#loading').isHidden(), true);
+    assert.equal(await page.evaluate(() => phase), 'intro');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).display), 'grid');
+    const assets = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll('script[src],link[rel=stylesheet]'),
+        (el) => el.getAttribute('src') || el.getAttribute('href'),
+      ),
+    );
+    assert.deepEqual(assets.sort(), [...files.keys()].filter((f) => f !== 'index.html').sort());
+    await exercise(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+for (const mode of ['disk', 'subdirectory', ...(process.env.PAGES_URL ? ['Pages'] : [])]) {
+  test('loads assets, draws, starts, pauses and resumes on ' + mode, async () => {
+    await visit(
+      mode === 'disk' ? disk : mode === 'Pages' ? process.env.PAGES_URL : hosted,
+      async (page) => {
+        const title = await page.evaluate(() => c.toDataURL());
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => phase === 'prep' && time < 15.99);
+        assert.notEqual(await page.evaluate(() => c.toDataURL()), title);
+        await page.keyboard.press('2');
+        await page.keyboard.press('p');
+        assert.equal(await page.evaluate(() => paused && p.slot === 1), true);
+        await page.locator('#music').click();
+        await page.locator('#sound').click();
+        assert.equal(await page.evaluate(() => musicOff && muted && !!audio), true);
+        await page.keyboard.press('p');
+        assert.equal(await page.evaluate(() => paused), false);
+      },
+    );
+  });
+}
+test('a missing script or stylesheet names the failed file', async () => {
+  for (const resource of ['js/weapons.js', 'css/style.css']) {
+    const page = await browser.newPage();
+    try {
+      await page.route('**/' + resource, (route) => route.abort());
+      await page.goto(hosted);
+      assert.equal(await page.locator('#loading').isVisible(), true);
+      assert.ok((await page.locator('#loading').innerText()).includes(path.basename(resource)));
+    } finally {
+      await page.close();
+    }
+  }
+});
+// Scenarios run synchronously in the page, with no test hooks in the game.
+function scenario(name, run) {
+  test(name, () => visit(process.env.PAGES_URL || hosted, (page) => page.evaluate(run)));
+}
+scenario('boarding cancels cleanly and all 60 entrances are reachable', () => {
+  reset();
+  for (night = 1; night <= 5; night++) {
+    prepareNight(0);
+    draw();
+    if (gates.length !== 6 + night * 2) throw Error('gate count');
+    for (const q of gates) {
+      kits = 5;
+      time = 16;
+      p.x = q.x - Math.sin(q.a) * 48;
+      p.y = q.y + Math.cos(q.a) * 48;
+      if (!clear(p, p, 16)) throw Error('blocked boarding spot');
+      keys.KeyE = true;
+      for (let i = 0; i < 50; i++) step(0.01);
+      keys.KeyE = false;
+      step(0.01);
+      if (q.done || q.progress || kits !== 5) throw Error('cancel');
+      keys.KeyE = true;
+      for (let i = 0; i < 86; i++) step(0.01);
+      if (!q.done || q.strength !== 6 || kits !== 4) throw Error('build');
+    }
+  }
+});
+scenario('walkers and Brutes enter once after six or three blows', () => {
+  for (const brute of [false, true]) {
+    reset();
+    night = brute ? 2 : 1;
+    prepareNight(0);
+    phase = 'fight';
+    time = 30;
+    const q = gates[1];
+    build(q, 1);
+    waveCount = brute ? 8 : 2;
+    spawnEnemy();
+    const enemy = q.attacker;
+    if (!enemy || enemy.brute !== brute) throw Error('wrong attacker');
+    for (let i = 1; i <= (brute ? 3 : 6); i++) {
+      if (z.length || q.broken || !q.done) throw Error('premature entry');
+      pound(q, q.wait);
+    }
+    pound(q, 2);
+    if (!q.broken || q.done || q.attacker || z.length !== 1 || z[0] !== enemy) throw Error('breach');
+  }
+});
+scenario('navigation reaches every entrance and the center from each spawn', () => {
+  reset();
+  for (night = 1; night <= 5; night++) {
+    prepareNight(0);
+    const targets = gates.map((q) => ({ x: q.x - Math.sin(q.a) * 48, y: q.y + Math.cos(q.a) * 48 }));
+    targets.push({ x: p.x, y: p.y });
+    for (const target of targets) {
+      Object.assign(p, target);
+      const costs = routeCosts();
+      for (const q of gates) {
+        let o = q;
+        for (let i = 0; i < 100 && !clear(o, p, 12); i++) {
+          const next = chase(o, costs);
+          if (next === o || !clear(o, next, 12)) throw Error('blocked path on night ' + night);
+          o = next;
+        }
+        if (!clear(o, p, 12)) throw Error('route loop');
+      }
+    }
+  }
+});
+scenario('weapon selection, melee arc, shotgun spread, pistol and reload', () => {
+  reset();
+  phase = 'fight';
+  time = 30;
+  spawn = 100;
+  const advance = (n) => {
+    for (let i = 0; i < n; i++) step(0.01);
+  };
+  selectWeapon(1);
+  advance(14);
+  z = [
+    [48, 0],
+    [44, 40],
+    [-60, 0],
+    [110, 0],
+  ].map(([x, y]) => ({ x: p.x + x, y: p.y + y, hp: 2, speed: 0, flash: 0 }));
+  held = true;
+  advance(1);
+  if (kills !== 2 || z.length !== 2) throw Error('bat arc');
+  z = [];
+  held = false;
+  selectWeapon(2);
+  advance(14);
+  held = true;
+  advance(1);
+  if (bullets.length !== 9 || bullets[0].vy >= 0 || bullets[8].vy <= 0) throw Error('spread');
+  advance(222);
+  if (p.weapons[2].rounds !== 0) throw Error('shells');
+  held = false;
+  selectWeapon(0);
+  advance(210);
+  if (p.weapons[2].rounds !== 4) throw Error('background reload');
+  held = true;
+  advance(170);
+  if (p.weapons[0].rounds !== 0) throw Error('pistol');
+  held = false;
+  advance(120);
+  if (p.weapons[0].rounds !== 10) throw Error('reload');
+});
+scenario('shop, five nights, boss overtime, victory, loss and reset', () => {
+  reset();
+  for (let i = 1; i <= 5; i++) {
+    if (night !== i || phase !== 'prep' || time !== 12 + 4 * i) throw Error('night ' + i);
+    time = 0.005;
+    step(0.01);
+    if (phase !== 'fight' || time !== 30) throw Error('attack');
+    for (let j = 0; j < 20; j++) damage({ x: 300, y: 300, hp: 2 }, 2);
+    if (i === 5) {
+      time = 22.001;
+      step(0.01);
+      if (!boss || boss.hp !== 48) throw Error('boss');
+      time = 0.001;
+      step(0.01);
+      if (phase !== 'fight') throw Error('premature win');
+      damage(boss, 48);
+      step(0.01);
+      if (phase !== 'win') throw Error('victory');
+    } else {
+      time = 0.005;
+      step(0.01);
+      if (phase !== 'dawn') throw Error('shop');
+      draw();
+      if (i === 1) {
+        buy(0);
+        if (levels[0] || cash !== 100) throw Error('overspend');
+        buy(3);
+      }
+      start();
+      if (kits !== 6 || p.hp !== 5 || cash !== 100 * (i - 1)) throw Error('carry');
+    }
+  }
+  reset();
+  hurt(5);
+  if (phase !== 'loss') throw Error('loss');
+  reset();
+  if (boss || cash || kills || levels.some(Boolean) || kits !== 5 || night !== 1)
+    throw Error('restart');
+});
