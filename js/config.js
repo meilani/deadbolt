@@ -44,6 +44,7 @@ let night, nightStartKills, waveCount;
 let p,
   z,
   bullets,
+  bile,
   fx,
   phase,
   time,
@@ -57,7 +58,7 @@ let p,
   held = false;
 const loadout = [
   { name: 'PISTOL', cap: 10, delay: 0.18, reload: 1.15 },
-  { name: 'BASEBALL BAT', cap: 0, delay: 0.54 },
+  { name: 'BASEBALL BAT', cap: 0, delay: 0.64 },
   { name: 'SHOTGUN', cap: 4, delay: 0.72, reload: 2.05 },
 ];
 

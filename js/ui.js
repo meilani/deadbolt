@@ -134,7 +134,7 @@ function titleScreen() {
   label('Survive five nights and defeat the Warden.', 480, 308, 19, cream);
   label('Move with WASD. Hold E to barricade doors and windows.', 480, 346, 16, bone);
   label('Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
-  label('Cornered? Press Shift to roll through zombies.', 480, 396, 16, bone);
+  label('Roll unlocks in combat. Press Shift when READY.', 480, 396, 16, bone);
   gothicButton(338, 431, 284, 46, 'ENTER   /   BEGIN');
   serif('I     •     THE CABIN', 480, 505, 12, gold, 2);
   for (let j of [-1, 1]) {
@@ -164,13 +164,20 @@ function displayHud(prep) {
       line('#f77258', 1, x + 2, 36, x + 17, 36);
     }
   }
-  serif(estates[night - 1], 265, 18, 12, gold, 1);
+  serif(estates[night - 1], 265, prep ? 12 : 16, 12, gold, 1);
   if (phase === 'fight') {
     const remaining = p.roll.cooldown;
-    label(remaining ? 'ROLL  ' + (Math.ceil(remaining * 10) / 10).toFixed(1) + 's' : 'SHIFT  ROLL', 265, 39, 15, remaining ? bone : gold);
-    box(209, 52, 112, 2, bronze);
-    box(209, 52, 112 * (1 - remaining / rollCooldown()), 2, gold);
-  } else label('BOARDS   ' + kits + ' / ' + limit, 265, 42, 16, cream);
+    const status = paused ? 'PAUSED' : p.roll.left ? 'ROLLING' : remaining
+      ? (Math.ceil(remaining * 10) / 10).toFixed(1) + 's' : 'READY';
+    const color = remaining || paused ? gold : mint;
+    box(194, 27, 142, 23, remaining || paused ? '#38241a' : '#17382e');
+    label('SHIFT ROLL  •  ' + status, 265, 39, 12, color);
+    box(194, 52, 142, 3, bronze);
+    box(194, 52, 142 * (1 - remaining / rollCooldown()), 3, color);
+  } else if (prep) {
+    label('BOARDS   ' + kits + ' / ' + limit, 265, 31, 15, cream);
+    label('ROLL • COMBAT ONLY', 265, 50, 12, gold);
+  }
   let stage = prep
     ? kits
       ? 'BARRICADE'
@@ -291,6 +298,7 @@ function draw() {
     else box(f.x, f.y, 4, 4, f.col);
   }
   if (boss && boss.hp) ring(boss);
+  drawBile();
   for (let o of z) actor(o, true);
   if (p.roll.left > 0 || p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);
   if (near && near.progress) local(near.x, near.y, near.a, () => barricade(near));

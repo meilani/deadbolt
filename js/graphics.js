@@ -76,6 +76,32 @@ function burst(o, col) {
     fx.push({ x: o.x, y: o.y, vx: rand() * 180 - 90, vy: rand() * 180 - 90, t: 0.28, col });
 }
 
+function drawBile() {
+  for (const o of z) {
+    if (!o.windup) continue;
+    local(o.x, o.y, o.a, () => {
+      g.strokeStyle = '#d3ff63';
+      g.lineWidth = 2;
+      g.setLineDash([9, 7]);
+      g.beginPath();
+      g.moveTo(23, 0);
+      g.lineTo(o.range, 0);
+      g.stroke();
+      g.setLineDash([]);
+      g.beginPath();
+      g.arc(o.range, 0, 11 + 13 * o.windup / spitWindup, 0, tau);
+      g.stroke();
+    });
+  }
+  for (const b of bile) local(b.x, b.y, b.a, () => {
+    glow(0, 0, 32, '#acff39aa');
+    poly('#97be2b', -33, 4, 0, -8, 1, 8, -18, 9, -10, 3);
+    dot(-24, -6, 3, '#ccf955');
+    dot(0, 0, 9, '#4c720e');
+    dot(0, 0, 7, '#d5ff4d');
+    dot(2, -2, 3, '#ffffce');
+  });
+}
 function actor(o, enemy) {
   let t = performance.now() / 1000;
   let walk =
@@ -109,6 +135,11 @@ function actor(o, enemy) {
     }
     let skin = enemy ? '#a3a289' : '#cc9d72',
       cloth = enemy ? (o.runner ? '#994120' : '#584e44') : '#344e50';
+    if (o.spitter) {
+      skin = '#bec877';
+      cloth = '#476224';
+      glow(-5, 0, 43, '#a7ea4277');
+    }
     if (o.runner) {
       glow(-6, 0, 35, '#f5501859');
       for (let i of [-1, 1]) poly('#d1472566', -8, i * 11, -50, i * 14, -11, i * 17);
@@ -188,6 +219,18 @@ function actor(o, enemy) {
           glow(6, s * 5, 11, '#ff2e1388');
           line('#ff6436', 2, 4, s * 4, 7, s * 6);
           dot(6, s * 5, 1, '#ffe6b9');
+        }
+        if (o.spitter) {
+          for (const side of [-1, 1]) {
+            dot(-7, side * 12, 7, '#203311');
+            dot(-7, side * 12, 5, '#92bc34');
+            dot(-9, side * 11, 2, '#edff98');
+          }
+          const r = o.windup ? 12 - 6 * o.windup / spitWindup : 5;
+          dot(12, 0, r + 2, '#2b160a');
+          dot(12, 0, r, '#bafa38');
+          line('#dcff86', 3, 13, 2, 19, 5, 22, 3);
+          return;
         }
         poly('#361316', 9, -4, 14, -4, 16, 2, 10, 5, 8, 0);
         for (let j = -3; j <= 3; j += 2) line('#ddcba3', 1, 10, j, 12, j);

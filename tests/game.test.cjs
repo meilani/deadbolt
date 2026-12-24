@@ -386,3 +386,69 @@ scenario('Warden entrance shakes only the arena and switches music once', () => 
   musicButton.click();
   if (!musicOff || !scoreBus.gain) throw Error('music toggle');
 });
+
+scenario('Spitters warn, lock aim, respect cover and clear before the duel', () => {
+  reset();
+  for (night = 1; night <= 4; night++) {
+    prepareNight(0);
+    phase = 'fight';
+    time = 30;
+    for (let i = 0; i < 4; i++) spawnEnemy();
+    if (z.some(o => o.spitter) !== (night === 4)) throw Error('first Spitter night');
+  }
+  night = 4;
+  const enemy = z.find(o => o.spitter);
+  z = [enemy];
+  Object.assign(enemy, { x: p.x - 210, y: p.y, cool: 0 });
+  moveZombies(0.01);
+  if (!enemy.windup || bile.length) throw Error('warning');
+  draw();
+  p.y += 65;
+  for (let i = 0; i < 86; i++) moveZombies(0.01);
+  if (bile.length !== 1 || bile[0].a !== 0) throw Error('tracking after warning');
+  draw();
+  const advance = () => { for (let i = 0; i < 130; i++) moveBile(0.01); };
+  advance();
+  if (p.hp !== 5) throw Error('sidestep');
+  bile = [{ x: walls[0].l - 40, y: walls[0].t + 60, a: 0, life: 1 }];
+  for (let i = 0; i < 20; i++) moveBile(0.01);
+  if (bile.length) throw Error('shot crossed wall');
+  const shot = () => ({ x: p.x - 40, y: p.y, a: 0, life: 1 });
+  dodge();
+  bile = [shot()];
+  advance();
+  if (p.hp !== 5) throw Error('roll protection');
+  p.roll.guard = 0;
+  bile = [shot()];
+  advance();
+  if (p.hp !== 4) throw Error('projectile damage');
+  damage(enemy, 4);
+  if (cash !== 20 || enemy.hp) throw Error('Spitter reward');
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  spawnEnemy();
+  spawnEnemy();
+  if (!z.some(o => o.spitter)) throw Error('missing Manor Spitter');
+  bile = [shot()];
+  time = 0.001;
+  step(0.01);
+  if (!boss || bile.length) throw Error('leftover shot');
+});
+
+scenario('roll prompts distinguish prep, ready, active and recharging', () => {
+  reset();
+  const labels = [];
+  const original = label;
+  label = (...args) => { labels.push(args[0]); original(...args); };
+  displayHud(true);
+  phase = 'fight';
+  displayHud(false);
+  dodge();
+  displayHud(false);
+  movePlayer(0.25);
+  displayHud(false);
+  for (const text of ['COMBAT ONLY', 'READY', 'ROLLING', '2.3s'])
+    if (!labels.some(value => String(value).includes(text))) throw Error(text);
+  if (p.weapons[1].delay !== 0.64) throw Error('bat recovery');
+});

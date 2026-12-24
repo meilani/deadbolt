@@ -37,6 +37,7 @@ function prepareNight(slot) {
   };
   z = [];
   bullets = [];
+  bile = [];
   fx = [];
   time = prepTime;
   kits = limit;
@@ -98,6 +99,7 @@ function step(dt) {
   if (time === 0 && night === nights.length && !boss) {
     // End the horde without awarding kills or resetting the player's loadout.
     z = [];
+    bile = [];
     for (const q of gates) q.attacker = null;
     spawnEnemy(true);
   }
@@ -114,6 +116,7 @@ function step(dt) {
   combat(dt);
   moveBullets(dt);
   moveZombies(dt);
+  if (p.hp) moveBile(dt);
 }
 
 reset();

@@ -26,7 +26,7 @@ Each night adds 15% of the original width and height. Walls block movement, shot
 
 ## Supply shop
 
-Earn $5 per regular zombie, $15 per runner, $25 per Brute and $100 for the Warden. Click an item or use its number key. Each additional tier costs $60 more. Purchases last until the run ends.
+Earn $5 per regular zombie, $15 per runner, $20 per Spitter, $25 per Brute and $100 for the Warden. Click an item or use its number key. Each additional tier costs $60 more. Purchases last until the run ends.
 
 | Key | Upgrade | Starting price | Benefit per tier |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ Weapons have three upgrades each. Buy up to four extra boards for a total of nin
 
 - **Brutes** in blue armor appear from night two. They shuffle slowly but have eight health points. Four bat swings, eight pistol shots or a close shotgun blast can bring one down.
 - **Runners** in orange join on night three. Keep moving or use the shotgun before they get close.
+- **Spitters** arrive on night four. Their green targeting line locks in place before they vomit. Sidestep, roll or take cover behind a partition. Each hit costs one health point. Spitters have four health points.
 - **The Warden** enters through a distant unsealed entrance when the Night 5 countdown hits zero. A brief camera shake and an organ march announce the duel. The shake respects your system’s reduced motion setting. Remaining zombies disappear without awarding kills or cash. You face the Warden alone with your current health, ammo and upgrades. This crowned boss has 48 health points. Move outside the red circle or behind a wall before the slam lands, then attack while the Warden recovers. A slam costs two health points. The duel has no time limit. Defeat the Warden to win.
 
 | Night | Regular zombie speed | Spawn rate |
@@ -64,13 +65,13 @@ Clone the repository or extract the whole ZIP, then open index.html in a desktop
 | 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
 | Mouse and left click | Aim and attack |
 | Hold Space | Auto-aim and attack with a gun, or swing the bat repeatedly |
-| Shift | Roll through zombies during combat. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Starts with a 2.5-second cooldown. |
+| Shift | Roll through zombies during combat. Watch for the green SHIFT ROLL • READY indicator. The countdown shows how long until the next roll. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Starts with a 2.5-second cooldown. |
 | P | Pause or resume |
 
 ## Weapons
 
 - **1 Pistol** fires ten rounds per magazine. Use it for distant targets.
-- **2 Baseball bat** deals two damage per swing to each zombie in a 180° arc within 105 pixels. During combat, tap Space to swing once or hold it to keep swinging. The bat aims toward the nearest zombie or follows the cursor if none are around. No ammo required.
+- **2 Baseball bat** deals two damage per swing to each zombie in a 180° arc within 105 pixels. Swings start 0.64 seconds apart before upgrades. During combat, tap Space to swing once or hold it to keep swinging. The bat aims toward the nearest zombie or follows the cursor if none are around. No ammo required.
 - **3 Shotgun** fires nine pellets per blast with four shells per load. Get close so multiple pellets hit.
 
 Both guns reload automatically when empty, even while another weapon is equipped. Switch to the bat while reloading.

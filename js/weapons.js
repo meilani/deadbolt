@@ -12,7 +12,7 @@ function damage(o, n) {
   o.hp = Math.max(0, o.hp - n);
   if (!o.hp) {
     kills++;
-    let reward = o.king ? 100 : o.brute ? 25 : o.runner ? 15 : 5;
+    let reward = o.king ? 100 : o.brute ? 25 : o.spitter ? 20 : o.runner ? 15 : 5;
     cash += reward;
     earned += reward;
     burst(o, '#a7c16b');

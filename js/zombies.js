@@ -6,7 +6,8 @@ function spawnEnemy(king = false) {
   waveCount++;
   let runner = !king && night >= 3 && waveCount % [0, 0, 0, 10, 7, 5][night] === 0;
   let brute = !king && !runner && night >= 2 && waveCount % [0, 0, 9, 8, 6, 4][night] === 0;
-  let hp = king ? 48 : brute ? 8 : 2;
+  const spitter = !king && !runner && !brute && night >= 4 && waveCount % 9 === (night === 4 ? 4 : 2);
+  let hp = king ? 48 : brute ? 8 : spitter ? 4 : 2;
   let speed = king
     ? 107
     : brute
@@ -15,9 +16,10 @@ function spawnEnemy(king = false) {
         ? 270 + 20 * (night - 3)
         : (64 + rand() * 30 + (30 - time) * 1.7) * nights[night - 1].speed;
   let o = { x: q.x, y: q.y, hp, maxHp: hp, runner, brute, king, speed, flash: 0, a: angle(q, p) };
+  if (spitter) Object.assign(o, { spitter, speed: 88, cool: 0.9, windup: 0 });
   let targets = gates.filter((v) => v.done && !v.attacker);
   let busy = gates.filter((v) => v.attacker).length;
-  if (!king && targets.length && busy < (night >= 3 ? 2 : 1) && (waveCount % 4 === 3 || brute)) {
+  if (!king && !spitter && targets.length && busy < (night >= 3 ? 2 : 1) && (waveCount % 4 === 3 || brute)) {
     besiege(targets[Math.floor(rand() * targets.length)], o);
   } else {
     breach(q);
@@ -135,12 +137,50 @@ function heavy(o) {
     box(o.x - 23, o.y - 46, (46 * o.hp) / o.maxHp, 5, '#9ae0ec');
   }
 }
+const spitWindup = 0.85;
+function spit(o, dt) {
+  if (o.windup > 0) {
+    o.windup = Math.max(0, o.windup - dt);
+    if (!o.windup) {
+      bile.push({ x: o.x, y: o.y, a: o.a, life: 1.25 });
+      o.cool = 2.6;
+    }
+    return true;
+  }
+  o.cool -= dt;
+  const range = dist(o, p);
+  if (range > 355 || range < 55 || !clear(o, p, 9)) return false;
+  o.a = angle(o, p);
+  if (o.cool <= 0) {
+    // Lock the shot before the warning so stepping aside always works.
+    o.windup = spitWindup;
+    o.range = range;
+    return true;
+  }
+  return o.cool < 1.8 && range < 245;
+}
+function moveBile(dt) {
+  bile = bile.filter(b => {
+    const next = { x: b.x + 350 * dt * Math.cos(b.a), y: b.y + 350 * dt * Math.sin(b.a) };
+    if (!clear(b, next, 8) || (b.life -= dt) <= 0) return false;
+    Object.assign(b, next);
+    if (dist(b, p) > 24 || p.roll.guard > 0) return true;
+    hurt(1);
+    return false;
+  });
+}
 function moveZombies(dt) {
   z = z.filter((o) => o.hp);
   let costs;
   for (let o of z) {
     o.flash -= dt;
     if (o.king && slam(o, dt)) {
+      if (!p.hp) return;
+      continue;
+    }
+    const aiming = o.spitter && spit(o, dt);
+    if (aiming) {
+      if (dist(o, p) < 27) hurt(1);
       if (!p.hp) return;
       continue;
     }
