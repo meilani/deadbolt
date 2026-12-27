@@ -251,6 +251,7 @@ function play(id, volume, rate = 1, pan = 0, delay = 0, music = false, wet = 0.2
     pos.connect(send).connect(room);
   }
   src.start(audio.currentTime + delay);
+  return src;
 }
 function beep(f, d, type = 'triangle', end = f) {
   if (!audio || muted || paused) return;

@@ -141,6 +141,13 @@ function skipPrompt() {
 }
 
 const endingDuration = 7;
+const bellBreak = 2.85;
+let lastToll = null;
+
+function silenceBell() {
+  lastToll?.stop();
+  lastToll = null;
+}
 let endingTime = 0;
 
 function inCutscene() {
@@ -169,9 +176,9 @@ function beginEnding() {
 }
 
 function finishEnding() {
+  silenceBell();
   phase = 'win';
   resetSound();
-  beep(330, 0.8, 'triangle', 990);
 }
 
 function advanceEnding(dt) {
@@ -180,8 +187,12 @@ function advanceEnding(dt) {
   const crossed = at => before < at && endingTime >= at;
   if (crossed(0.85)) play('timber', 0.28, 0.48, stereo(boss));
   if (crossed(1.15)) play('slamClank', 0.18, 0.88, stereo(boss));
-  if (crossed(1.65)) play('wind', 0.12, 1, 0, 0, true);
-  if (crossed(3.45)) play('bell', 0.1, 1, 0, 0, true);
+  if (crossed(2.1)) lastToll = play('bell', 0.21, 0.57, 0, 0, false, 0);
+  if (crossed(bellBreak)) {
+    silenceBell();
+    play('crack', 0.23, 0.78, 0, 0, false, 0);
+    play('slamClank', 0.18, 1.25, 0, 0, false, 0);
+  }
   if (endingTime >= endingDuration) finishEnding();
 }
 
@@ -214,15 +225,94 @@ function fallingWarden() {
   });
 }
 
+function bellTower(t) {
+  const age = t - bellBreak;
+  const split = easeReveal(age / 0.32);
+  const swing = reducedMotion.matches ? 0 : Math.sin((t - 2.1) * 4.2) *
+    (age < 0 ? 0.22 : 0.22 * Math.exp(-age * 6));
+  const sky = g.createLinearGradient(0, 54, 0, 526);
+  sky.addColorStop(0, '#111321');
+  sky.addColorStop(1, '#a24d39');
+  box(0, 54, 960, 472, sky);
+  glow(480, 336, 310, '#f78a49a0');
+  for (const side of [-1, 1]) local(480, 0, 0, () => {
+    g.scale(side, 1);
+    for (let i = 0; i < 23; i++) {
+      const x = i * 22, y = 470 - x * 0.23 + Math.sin(i * 7) * 32;
+      poly('#261a26', x - 30, 526, x, y, x + 30, 526);
+    }
+    poly(ink, 0, 54, 490, 54, 490, 526, 232, 526, 232, 246, 188, 157, 120, 109, 0, 84);
+    line('#875445', 5, 0, 84, 120, 109, 188, 157, 232, 246, 232, 526);
+    for (let y = 260; y < 520; y += 38) {
+      box(239, y, 43, 34, '#32252a');
+      line('#56403d', 2, 240, y + 2, 279, y + 2);
+    }
+    line('#52363a', 14, 226, 291, 94, 90);
+    line('#9b6748', 2, 219, 291, 89, 90);
+  });
+  panel(215, 82, 530, 32, '#372329', '#886245');
+  local(480, 109, swing, () => {
+    oval(0, 21, 20, 30, '#95653b');
+    oval(0, 20, 10, 19, ink);
+    const brass = g.createLinearGradient(-150, 0, 150, 0);
+    ['#412331', '#ab6538', '#efba6c', '#8a462b', '#512431', '#d79a55']
+      .forEach((color, i) => brass.addColorStop(i / 5, color));
+    g.beginPath();
+    g.moveTo(-151, 264);
+    g.bezierCurveTo(-42, 187, -146, 42, 0, 39);
+    g.bezierCurveTo(146, 42, 42, 187, 151, 264);
+    g.closePath();
+    g.fillStyle = brass;
+    g.fill();
+    g.strokeStyle = pen;
+    g.lineWidth = 5;
+    g.stroke();
+    for (const [y, w] of [[88, 73], [99, 77], [207, 104], [220, 110], [257, 142]]) {
+      line('#572b24', 6, -w, y, 0, y + 7, w, y);
+      line('#ffda8c', 2, -w, y - 3, 0, y + 4, w, y - 3);
+    }
+    local(0, 173, Math.PI / 2, () => { g.scale(2.6, 2.6); wardenCrown(); });
+    oval(0, 265, 152, 20, '#301923');
+    line('#ffc87e', 3, -145, 270, -98, 278, 0, 284, 98, 278, 145, 270);
+    local(0, 259, -swing * 1.8, () => {
+      line(pen, 17, 0, 0, 0, 40);
+      oval(0, 46, 21, 22, brass);
+    });
+    if (age >= 0) {
+      g.save();
+      g.beginPath();
+      g.rect(-150, 285 - 238 * split, 300, 240);
+      g.clip();
+      poly(ink, 41, 284, 12, 215, 33, 195, -4, 137, 14, 115, -3, 55,
+        22, 116, 8, 137, 51, 197, 30, 218, 72, 283);
+      line('#ffd084', 2, 41, 280, 12, 215, 33, 195, -4, 137, 14, 115, -3, 55);
+      line(ink, 4, 32, 195, 58, 170, 55, 146, 77, 121);
+      line(ink, 3, 19, 225, -23, 208, -45, 216, -67, 196);
+      g.restore();
+      if (!reducedMotion.matches && age < 0.58)
+        for (let i = 0; i < 13; i++)
+          diamond(51 + (i - 6) * age * 32, 265 + age * (810 * age - 12 * i), 2 + i % 4, gold);
+    }
+  });
+  if (age > 0.32) {
+    box(304, 460, 352, 44, '#090a0fcc');
+    serif('THE BELL FELL SILENT', 480, 482, 20, cream, 3);
+  }
+}
+
 function endingOverlay() {
   const t = endingTime;
-  const light = easeReveal((t - 2.1) / 2.5);
+  const light = easeReveal((t - 4.15) / 1.65);
   const fade = easeReveal((endingDuration - t) / 0.75);
   g.save();
   g.globalAlpha = fade * easeReveal(t / 0.5);
   box(0, 0, 960, 54, ink);
   box(0, 526, 960, 54, ink);
-  g.globalAlpha = fade * easeReveal((t - 1.5) / 1.25);
+  if (t >= 1.45 && t < 4.55) {
+    g.globalAlpha = easeReveal((t - 1.45) / 0.48);
+    bellTower(t);
+  }
+  g.globalAlpha = fade * easeReveal((t - 4) / 0.55);
   const sky = g.createLinearGradient(0, 54, 0, 420);
   sky.addColorStop(0, '#111627');
   sky.addColorStop(0.54, '#70434b');
@@ -256,7 +346,7 @@ function endingOverlay() {
       }
     }
   }
-  g.globalAlpha *= easeReveal((t - 3.4) / 0.9);
+  g.globalAlpha *= easeReveal((t - 4.62) / 0.52);
   serif('F I R S T   L I G H T', 480, 116, 36, cream, 2);
   rule(480, 151, 175);
   serif('THE WARDEN HAS FALLEN', 480, 181, 15, cream, 3);
@@ -435,9 +525,9 @@ let journeyTime = 0;
 const journeys = [
   ['The cabin radio crackled. “Evacuation moved to the clinic.”',
    'I followed the ambulance tracks. A bell tolled in the hills.'],
-  ['The clinic was empty. Bloodied arrows pointed to the glasshouse.',
+  ['The clinic was empty. Bloodied arrows pointed to the conservatory.',
    'A nurse had scrawled, “The dead follow the Warden’s bell.”'],
-  ['Under the glasshouse, I found a tunnel marked FOUNDRY.',
+  ['Under the conservatory, I found a tunnel marked FOUNDRY.',
    'A plaque named the bellmaker. He’d been the prison warden.'],
   ['The ledger showed where he’d sent the bell. The manor.',
    'Every toll brought more of them. I had to silence the Warden.'],

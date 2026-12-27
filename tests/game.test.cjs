@@ -576,9 +576,9 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         damage(boss, 48);
         advance(1);
         if (phase !== 'ending') throw Error('missing controller ending');
-        if (id.startsWith('Xbox')) advance(410);
+        if (id.startsWith('Xbox')) advance(240);
         tap(0);
-        if (phase !== 'win') throw Error('skip ending');
+        if (lastToll || phase !== 'win') throw Error('skip ending');
         tap(0);
         if (phase !== 'prep' || night !== 1 || endingTime) throw Error('restart after ending');
         device.connected = false;
@@ -710,7 +710,8 @@ scenario('Warden signals each slam twice before dealing damage', () => {
   if (cues[2] !== 'slamGrowl') throw Error('next slam');
 });
 
-scenario('final shot leads to a pausable sunrise and preserves results', () => {
+scenario('final shot silences the bell before sunrise and preserves results', () => {
+  initSound();
   reset();
   night = 5;
   prepareNight(0);
@@ -730,10 +731,19 @@ scenario('final shot leads to a pausable sunrise and preserves results', () => {
   draw();
   if (!paused || phase !== 'ending') throw Error('paused ending');
   onkeydown({ code: 'KeyP' });
+  const sounds = [];
+  const originalPlay = play;
+  play = (...args) => {
+    sounds.push(args[0]);
+    return originalPlay(...args);
+  };
   for (let i = 0; i < 699; i++) {
     step(0.01);
     if (i % 100 === 0) draw();
+    if (i === 240 && !lastToll) throw Error('missing final bell');
+    if (i >= 290 && lastToll) throw Error('bell still ringing');
   }
+  if (sounds.slice(-3).join() !== 'bell,crack,slamClank') throw Error('bell sequence');
   if (phase !== 'ending' || !g.getTransform().isIdentity) throw Error('ending duration');
   step(0.011);
   draw();
