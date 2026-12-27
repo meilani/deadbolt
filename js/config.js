@@ -20,6 +20,19 @@ const baseGates = [
   [74, 317],
 ].map(([x, y, door]) => ({ x, y, door, a: y === 317 ? Math.PI / 2 : 0 }));
 
+const difficulties = {
+  Easy:   { prep: 4,  boards: 6, rate: 0.85, speed: 0.9, wardenHp: 44 },
+  Normal: { prep: 0,  boards: 5, rate: 1,    speed: 1,   wardenHp: 54 },
+  Hard:   { prep: -4, boards: 4, rate: 1.15, speed: 1.1, wardenHp: 64 },
+};
+let preferredMode = 'Normal', runMode = 'Normal';
+function boardingSeconds(number, mode = runMode) {
+  return 16 + 4 * (number - 1) + difficulties[mode].prep;
+}
+function boardSupply(entrances) {
+  // Keep at least one route open for the horde.
+  return Math.min(entrances - 1, difficulties[runMode].boards + levels[3]);
+}
 const nights = [
   { rate: 1, speed: 1 },
   { rate: 1.16, speed: 1.08 },

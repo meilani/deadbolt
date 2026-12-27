@@ -349,7 +349,7 @@ function pauseMenu() {
   box(0, 0, 960, 580, '#040911ab');
   trimFrame(221, 115, 518, 350, gold);
   serif(confirmingQuit ? 'QUIT TO MAIN MENU?' : 'PAUSED', 480, 165, 30, cream, 3);
-  const status = 'Night ' + night + ' of 5   •   ' + estates[night - 1];
+  const status = runMode + '   •   Night ' + night + ' of 5   •   ' + estates[night - 1];
   label(confirmingQuit ? 'Your current run will be lost.' : status, 480, 205, 16, gold);
   if (confirmingQuit) label('Your saved options will stay the same.', 480, 375, 15, bone);
   const actions = confirmingQuit ? ['GO BACK', 'QUIT TO MAIN MENU'] : ['RESUME', 'OPTIONS', 'QUIT TO MAIN MENU'];

@@ -8,11 +8,19 @@ Open **Options** below Begin on the title screen (O or Y / Triangle) to set cont
 
 Press **P** or the controller Menu / Options button to pause gameplay or a cutscene. Choose Resume (P), Options (O), or Quit to Main Menu (Q). Quitting ends the run after confirmation. Press Escape to cancel. On a controller use the D-pad and A / Cross to choose, or B / Circle to go back.
 
+Choose **Easy**, **Normal** (default), or **Hard** in Options. Save sets the difficulty for the next new run. Continuing a night keeps the current difficulty, shown on the pause screen. The table below compares each mode with Normal.
+
+| Mode | Boarding time each night | Starting boards | Zombie speed | Spawn rate | Warden HP |
+| --- | --- | --- | --- | --- | --- |
+| Easy | +4 seconds | 6 | −10% | −15% | 44 |
+| Normal | Standard | 5 | Standard | Standard | 54 |
+| Hard | −4 seconds | 4 | +10% | +15% | 64 |
+
 After defeat, choose **Continue** (Enter or A / Cross) to restart the same night at boarding with full health, the same upgrades and the cash and kills you had at the start of that night. Continues are shared across all five nights. Choose **New Run** (N or X / Square) to start over. With no continues left, Enter or A / Cross starts a new run.
 
 Walk or roll over glowing drops to collect them. Each non-boss kill has a 12% chance to drop one of four equally likely items. The red cross heals one point and waits if health is full. Gold chevrons give 50% faster attacks for 8 seconds, the blue shield grants 3 seconds of invincibility, and the purple sword doubles damage for 8 seconds. Different boosts work together. Picking up the same boost refreshes its timer. Drops fade after 10 seconds and all effects reset between nights.
 
-Survive five nights of zombie attacks across five hand-drawn locations. On night one you have 16 seconds to barricade five of eight entrances. When time runs out, the Warden’s bell calls the dead. It grows louder each night as you approach the manor. Survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
+Survive five nights of zombie attacks across five hand-drawn locations. On Normal, on night one you have 16 seconds to barricade five of eight entrances. When time runs out, the Warden’s bell calls the dead. It grows louder each night as you approach the manor. Survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
 
 ![The cabin during a zombie attack](Cabin.png)
 
@@ -22,9 +30,9 @@ A barricade buys time. Watch for grasping hands and six durability segments unde
 
 ## Night progression
 
-After each of the first four 30-second attacks, shop at your own pace. Press Enter, click the gold button or use Menu/Options to leave the shop. Each ten-second journey takes you inside the next location, where your flashlight reveals a clue about the Warden. Press Enter, Xbox A or PlayStation Cross to skip. Purchases carry over and prep starts after the scene. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the run. Survive the final wave and defeat the Warden to win.
+After each of the first four 30-second attacks, shop at your own pace. Press Enter, click the gold button or use Menu/Options to leave the shop. Each ten-second journey takes you inside the next location, where your flashlight reveals a clue about the Warden. Press Enter, Xbox A or PlayStation Cross to skip. Purchases carry over and prep starts after the scene. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the attempt. Survive the final wave and defeat the Warden to win.
 
-| Map | Entrances | Prep |
+| Map | Entrances | Normal prep |
 | --- | --- | --- |
 | The Cabin | 8 | 16s |
 | The Clinic | 10 | 20s |
@@ -53,7 +61,7 @@ Weapons have three upgrades each. Buy up to four extra boards for a total of nin
 - **Brutes** in blue armor appear from night two. They shuffle slowly but have eight health points. Four bat swings, eight pistol shots or a close shotgun blast can bring one down.
 - **Runners** in orange join on night three. Keep moving or use the shotgun before they get close.
 - **Spitters** arrive on night four. They lock their aim, draw back and gurgle as their green throat sacs swell before they spit. Sidestep, roll or take cover behind a partition. Each hit costs one health point. Spitters have four health points.
-- **The Warden** enters through a distant unsealed entrance when the Night 5 countdown hits zero. A seven-second cutscene introduces the duel. Press Enter, Xbox A or PlayStation Cross to skip. Gameplay freezes during the reveal. The shake respects your system’s reduced motion setting. Remaining zombies collapse without awarding kills or cash. You face the Warden alone with your current health, ammo and upgrades. The Warden has 54 health points. At half health he roars, his runes turn red and his heartbeat quickens. He chases faster and recovers sooner after each slam. At medium range he can charge in a straight line for two damage. When he pulls back and his coils whine, sidestep or roll sideways at the blue-white flash and electrical snap. Bait him into a wall to stun him for 1.5 seconds, twice his usual recovery. All weapons deal 50% extra damage while his coils are dark. His runes flicker gold and his coils buzz back to life in the last 0.6 seconds of the stun. Sparks fly from both coils and intensify just before he recovers. Reduced motion replaces the flicker and sparks with a steady gold glow. A rising growl and raised fists warn of a slam. When the fists flash gold and the armor clangs, roll or get clear. Walls also block the slam. Attack while the Warden recovers. A slam kicks up dust and debris and costs two health points on a hit. Reduced motion disables the impact shake and limits the debris. The duel has no time limit. Defeat the Warden to see his bell crack and fall silent before sunrise. Skip to your results with Enter, Xbox A or PlayStation Cross.
+- **The Warden** enters through a distant unsealed entrance when the Night 5 countdown hits zero. A seven-second cutscene introduces the duel. Press Enter, Xbox A or PlayStation Cross to skip. Gameplay freezes during the reveal. The shake respects your system’s reduced motion setting. Remaining zombies collapse without awarding kills or cash. You face the Warden alone with your current health, ammo and upgrades. The Warden has 54 health points on Normal. At half health he roars, his runes turn red and his heartbeat quickens. He chases faster and recovers sooner after each slam. At medium range he can charge in a straight line for two damage. When he pulls back and his coils whine, sidestep or roll sideways at the blue-white flash and electrical snap. Bait him into a wall to stun him for 1.5 seconds, twice his usual recovery. All weapons deal 50% extra damage while his coils are dark. His runes flicker gold and his coils buzz back to life in the last 0.6 seconds of the stun. Sparks fly from both coils and intensify just before he recovers. Reduced motion replaces the flicker and sparks with a steady gold glow. A rising growl and raised fists warn of a slam. When the fists flash gold and the armor clangs, roll or get clear. Walls also block the slam. Attack while the Warden recovers. A slam kicks up dust and debris and costs two health points on a hit. Reduced motion disables the impact shake and limits the debris. The duel has no time limit. Defeat the Warden to see his bell crack and fall silent before sunrise. Skip to your results with Enter, Xbox A or PlayStation Cross.
 
 | Night | Regular zombie speed | Spawn rate |
 | --- | --- | --- |

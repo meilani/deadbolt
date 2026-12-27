@@ -1,6 +1,6 @@
 function layout() {
   scale = 1 + (night - 1) * 0.15;
-  prepTime = 16 + 4 * (night - 1);
+  prepTime = boardingSeconds(night);
   let raw = baseGates.map((q) => [q.x, q.y, q.door]);
   if (night >= 2) raw.push([74, 197], [886, 437]);
   if (night >= 3) raw.push([74, 437], [886, 197]);

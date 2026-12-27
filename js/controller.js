@@ -79,14 +79,24 @@ function pollController() {
   if (settings.open) {
     if (pressed(1)) closeSettings();
     else if (pressed(0)) preferences.requestSubmit();
-    else if (pressed(12) || pressed(13)) selectSetting((settingRow + (pressed(12) ? 2 : 1)) % 3);
-    else if (pressed(2)) (settingRow ? channels[settingRow - 1].toggle : unlimited).click();
-    else if (pressed(14) || pressed(15)) {
-      if (settingRow) {
-        const slider = channels[settingRow - 1].slider;
-        slider.valueAsNumber += pressed(14) ? -5 : 5;
-        slider.oninput();
-      } else (pressed(14) ? fewer : more).click();
+    else if (pressed(12) || pressed(13)) {
+      const rows = settingRows.length;
+      selectSetting((settingRow + rows + (pressed(12) ? -1 : 1)) % rows);
+    } else if (settingRow === 0) {
+      if (pressed(14) || pressed(15) || pressed(2)) {
+        const index = modeButtons.findIndex(b => b.value === selectedMode);
+        modeButtons[(index + modeButtons.length + (pressed(14) ? -1 : 1)) % modeButtons.length].click();
+      }
+    } else if (settingRow === 1) {
+      if (pressed(2)) unlimited.click();
+      else if (pressed(14) || pressed(15)) (pressed(14) ? fewer : more).click();
+    } else {
+      const channel = channels[settingRow - 2];
+      if (pressed(2)) channel.toggle.click();
+      else if (pressed(14) || pressed(15)) {
+        channel.slider.valueAsNumber += pressed(14) ? -5 : 5;
+        channel.slider.oninput();
+      }
     }
     return;
   }

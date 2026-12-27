@@ -6,7 +6,8 @@ function spawnEnemy(wardenGate = null) {
   let runner = !king && night >= 3 && waveCount % [0, 0, 0, 10, 7, 5][night] === 0;
   let brute = !king && !runner && night >= 2 && waveCount % [0, 0, 9, 8, 6, 4][night] === 0;
   const spitter = !king && !runner && !brute && night >= 4 && waveCount % 9 === (night === 4 ? 4 : 2);
-  let hp = king ? 54 : brute ? 8 : spitter ? 4 : 2;
+  const mode = difficulties[runMode];
+  let hp = king ? mode.wardenHp : brute ? 8 : spitter ? 4 : 2;
   let speed = king
     ? 118
     : brute
@@ -16,6 +17,7 @@ function spawnEnemy(wardenGate = null) {
         : (64 + rand() * 30 + (30 - time) * 1.7) * nights[night - 1].speed;
   let o = { x: q.x, y: q.y, hp, maxHp: hp, runner, brute, king, speed, flash: 0, a: angle(q, p) };
   if (spitter) Object.assign(o, { spitter, speed: 88, cool: 0.9, windup: 0 });
+  if (!king) o.speed *= mode.speed;
   let targets = gates.filter((v) => v.done && !v.attacker);
   let busy = gates.filter((v) => v.attacker).length;
   if (!king && !spitter && targets.length && busy < (night >= 3 ? 2 : 1) && (waveCount % 4 === 3 || brute)) {
@@ -35,7 +37,7 @@ function spawnEnemy(wardenGate = null) {
   }
   // Preserve the lighter spawn rate in the latter part of the final wave.
   const spacing = night === nights.length && time <= 22 ? 1.8 : 1;
-  spawn = (spacing * (0.33 + 0.023 * time)) / nights[night - 1].rate;
+  spawn = (spacing * (0.33 + 0.023 * time)) / (nights[night - 1].rate * mode.rate);
 }
 const enraged = o => o.king && o.hp <= o.maxHp / 2;
 const slamWindup = 0.95;

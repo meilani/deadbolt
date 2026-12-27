@@ -5,9 +5,23 @@ const countInput = document.getElementById('continue-count');
 const unlimited = document.getElementById('unlimited');
 const fewer = document.getElementById('fewer');
 const more = document.getElementById('more');
+const modeKey = 'deadbolt.difficulty';
+const modeButtons = Array.from(document.querySelectorAll('.mode-buttons button'));
+let selectedMode;
+function selectMode(mode) {
+  selectedMode = mode;
+  for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.value === mode));
+  const { boards } = difficulties[mode];
+  const pace = { Easy: 'Slower, smaller waves', Normal: 'Standard waves', Hard: 'Faster, larger waves' };
+  document.getElementById('mode-info').textContent =
+    'Night 1 · ' + boardingSeconds(1, mode) + 's · ' + boards + ' boards · ' + pace[mode];
+}
+for (const button of modeButtons) button.onclick = () => selectMode(button.value);
 const continueKey = 'deadbolt.continues';
 let continueLimit = 3, continuesLeft, nightCash, nightSlot;
 try {
+  const savedMode = localStorage.getItem(modeKey);
+  if (Object.hasOwn(difficulties, savedMode)) preferredMode = savedMode;
   const saved = localStorage.getItem(continueKey);
   if (saved === 'unlimited') continueLimit = Infinity;
   else if (saved && Number.isSafeInteger(+saved) && +saved >= 0) continueLimit = +saved;
@@ -38,7 +52,7 @@ const channels = ['music', 'sound'].map(id => {
   };
   return { toggle, slider, enable };
 });
-const settingRows = document.querySelectorAll('#retry-row, .mix-row');
+const settingRows = document.querySelectorAll('#difficulty-row, #retry-row, .mix-row');
 let settingRow = 0;
 function selectSetting(index) {
   settingRow = index;
@@ -80,6 +94,7 @@ function openSettings() {
   }
   keys = {};
   held = false;
+  selectMode(preferredMode);
   unlimited.checked = continueLimit === Infinity;
   countInput.value = unlimited.checked ? 3 : continueLimit;
   syncContinueControls();
@@ -97,11 +112,13 @@ fewer.onclick = () => countInput.stepDown();
 more.onclick = () => countInput.stepUp();
 preferences.onsubmit = event => {
   event.preventDefault();
+  preferredMode = selectedMode;
   continueLimit = unlimited.checked ? Infinity : countInput.valueAsNumber;
   [musicVolume, effectsVolume] = channels.map(c => c.slider.valueAsNumber);
   [musicOff, muted] = channels.map(c => c.toggle.getAttribute('aria-pressed') === 'false');
   mix();
   try {
+    localStorage.setItem(modeKey, preferredMode);
     localStorage.setItem(audioKey, JSON.stringify({ musicVolume, effectsVolume, musicOff, muted }));
     localStorage.setItem(continueKey, unlimited.checked ? 'unlimited' : String(continueLimit));
   } catch { /* Still apply the preference for this session. */ }
@@ -118,6 +135,7 @@ settings.oncancel = event => {
 };
 
 function reset() {
+  runMode = preferredMode;
   continuesLeft = continueLimit;
   night = 1;
   kills = 0;
@@ -134,7 +152,7 @@ function prepareNight(slot) {
   layout();
   earned = 0;
   hover = -1;
-  limit = 5 + levels[3];
+  limit = boardSupply(gates.length);
   batReach = 105 + 12 * levels[1];
   nightStartKills = kills;
   nightCash = cash;

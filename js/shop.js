@@ -62,9 +62,9 @@ function shop() {
       '   •   ' +
       (8 + 2 * night) +
       ' entrances   •   ' +
-      (5 + levels[3]) +
+      boardSupply(8 + 2 * night) +
       ' boards   •   ' +
-      (16 + 4 * night) +
+      boardingSeconds(night + 1) +
       's prep',
     480,
     463,

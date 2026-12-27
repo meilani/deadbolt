@@ -598,11 +598,15 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         hurt(5);
         tap(3);
         tap(15);
+        if (selectedMode !== 'Hard') throw Error('controller difficulty');
+        tap(13);
+        tap(15);
         if (!settings.open || countInput.value !== '4') throw Error('controller settings');
         tap(2);
         tap(0);
         if (settings.open || continueLimit !== Infinity) throw Error('controller save');
         tap(3);
+        tap(13);
         tap(13);
         tap(14);
         tap(13);
@@ -1385,3 +1389,65 @@ scenario('restart sparks build on both coils only during the recovery warning', 
   if (sides.length) throw Error('sparks after defeat');
   restartSparks = original;
 });
+
+scenario('all difficulties tune boarding, waves and the duel across five nights', () => {
+  if (runMode !== 'Normal') throw Error('default difficulty');
+  for (const [mode, prep, boards, speed, rate, hp] of [
+    ['Easy', 20, 6, 0.9, 0.85, 44], ['Normal', 16, 5, 1, 1, 54], ['Hard', 12, 4, 1.1, 1.15, 64]
+  ]) {
+    preferredMode = mode;
+    reset();
+    phase = 'dawn';
+    levels[3] = 1;
+    const labels = [], original = label;
+    label = text => labels.push(text);
+    shop();
+    label = original;
+    if (!labels.some(text => String(text).includes((boards + 1) + ' boards   •   ' + (prep + 4) + 's prep')))
+      throw Error('shop preview');
+    levels[3] = 0;
+    for (night = 1; night <= 5; night++) {
+      prepareNight(0);
+      if (time !== prep + (night - 1) * 4 || kits !== boards) throw Error(mode + ' prep');
+      phase = 'fight';
+      time = 30;
+      spawnEnemy();
+      if (Math.abs(spawn - 1.02 / (nights[night - 1].rate * rate)) > 0.001) throw Error('wave rate');
+    }
+    night = 5;
+    waveCount = 4;
+    spawnEnemy();
+    if (z[1].speed !== 310 * speed) throw Error('runner speed');
+    spawnEnemy(gates[0]);
+    if (boss.hp !== hp || boss.speed !== 118 || enraged(boss)) throw Error('boss');
+    damage(boss, hp / 2);
+    if (!enraged(boss)) throw Error('rage threshold');
+  }
+});
+
+test('difficulty saves for new runs and leaves continues unchanged', () =>
+  visit(process.env.PAGES_URL || hosted, async page => {
+    const save = page.locator('#preferences button[type=submit]');
+    const choose = mode => page.locator('.mode-buttons button[value="' + mode + '"]').click();
+    await page.keyboard.press('o');
+    await choose('Easy');
+    await save.click();
+    await page.reload();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => runMode === 'Easy' && prepTime === 20), true);
+    await page.keyboard.press('p');
+    await page.keyboard.press('o');
+    await choose('Hard');
+    await save.click();
+    await page.keyboard.press('p');
+    await page.evaluate(() => { hurt(5); start(); });
+    assert.equal(await page.evaluate(() => runMode === 'Easy' && kits === 6), true);
+    await page.evaluate(() => { hurt(5); start(true); });
+    assert.equal(await page.evaluate(() => runMode === 'Hard' && kits === 4 && prepTime === 12), true);
+    await page.keyboard.press('p');
+    await page.keyboard.press('o');
+    await choose('Normal');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => preferredMode), 'Hard');
+  }));

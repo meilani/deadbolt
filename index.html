@@ -54,6 +54,15 @@
       <dialog id="settings" aria-labelledby="settings-title">
         <form id="preferences">
           <h2 id="settings-title">OPTIONS</h2>
+          <div id="difficulty-row" role="group" aria-label="Difficulty for new runs">
+            Difficulty for new runs
+            <div class="mode-buttons">
+              <button type="button" value="Easy">Easy</button>
+              <button type="button" value="Normal">Normal</button>
+              <button type="button" value="Hard">Hard</button>
+            </div>
+            <p id="mode-info" aria-live="polite"></p>
+          </div>
           <div id="retry-row">
           <label for="continue-count">Continues per run</label>
           <div class="continue-controls">
