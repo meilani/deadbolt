@@ -148,7 +148,10 @@ function titleScreen() {
   gothicButton(b.x, b.begin, b.width, b.height, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
   gothicButton(b.x, b.options, b.width, b.height, (pad.active ? 'Y / △' : 'O') + '   /   OPTIONS');
   const modeColor = preferredMode === 'Easy' ? mint : preferredMode === 'Hard' ? '#ff8879' : gold;
-  serif('DIFFICULTY  •  ' + preferredMode.toUpperCase(), 480, 531, 14, modeColor, 2);
+  const retries = continueLimit === Infinity ? 'UNLIMITED' : String(continueLimit);
+  serif('DIFFICULTY  •  ' + preferredMode.toUpperCase(), 356, 531, 14, modeColor, 1);
+  line(bronze, 1, 480, 524, 480, 538);
+  serif('CONTINUES  •  ' + retries, 604, 531, retries.length > 10 ? 12 : 14, gold, 1);
   if (!pad.active) serif('Xbox / PlayStation   •   Press any controller button', 480, 551, 11, bone, 1);
   for (let j of [-1, 1]) {
     let u = 480 + 239 * j;

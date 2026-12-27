@@ -1468,3 +1468,23 @@ test('difficulty saves for new runs and leaves continues unchanged', () =>
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => preferredMode), 'Hard');
   }));
+
+scenario('title shows the configured continues beside the difficulty, independent of retries spent', () => {
+  const original = g.fillText;
+  const labels = new Map();
+  g.fillText = function (text, x, y) {
+    labels.set(text, { x, y });
+    original.call(this, text, x, y);
+  };
+  try {
+    continuesLeft = 1;
+    for (const limit of [3, 0, Infinity, Number.MAX_SAFE_INTEGER]) {
+      continueLimit = limit;
+      labels.clear();
+      draw();
+      const mode = labels.get('DIFFICULTY  •  NORMAL');
+      const count = labels.get('CONTINUES  •  ' + (limit === Infinity ? 'UNLIMITED' : limit));
+      if (!count || count.y !== mode.y || count.x <= mode.x) throw Error('title continues');
+    }
+  } finally { g.fillText = original; }
+});
