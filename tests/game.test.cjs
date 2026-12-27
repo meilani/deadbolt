@@ -386,9 +386,9 @@ scenario('Warden reveal freezes combat, starts music once and ends in a solo due
   const advance = n => { for (let i = 0; i < n; i++) step(0.01); };
   advance(300);
   onkeydown({ code: 'KeyP' });
-  onkeydown({ code: 'Enter' });
+  draw();
   if (!paused || !reveal) throw Error('skipped while paused');
-  onkeydown({ code: 'KeyP' });
+  onkeydown({ code: 'Enter' });
   draw();
   if (boss || beat) throw Error('early breach');
   advance(25);
@@ -511,6 +511,16 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         pollController();
         if (pad.active) throw Error('stick drift');
         device.axes[0] = 0;
+        device.axes[1] = 0.9;
+        pollController();
+        pollController();
+        if (menuRow !== 1) throw Error('stick focus repeated');
+        device.axes[1] = 0;
+        pollController();
+        tap(0);
+        if (!settings.open) throw Error('title options');
+        tap(1);
+        tap(12);
         button(0, true);
         pollController();
         if (phase !== 'opening') throw Error('held confirm skipped opening');
@@ -572,8 +582,8 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         button(0, false);
         if (cash !== 60 || levels[4] !== 1) throw Error('shop selection');
         tap(13);
-        if (hover !== 0) throw Error('shop wrap');
-        tap(9);
+        if (hover !== items.length) throw Error('next night focus');
+        tap(0);
         if (phase !== 'journey') throw Error('controller departure');
         if (id.startsWith('Xbox')) advance(610);
         tap(0);
@@ -602,8 +612,8 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(13);
         tap(15);
         if (!settings.open || countInput.value !== '4') throw Error('controller settings');
-        tap(2);
         tap(0);
+        tap(9);
         if (settings.open || continueLimit !== Infinity) throw Error('controller save');
         tap(3);
         tap(13);
@@ -611,6 +621,8 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(14);
         tap(13);
         tap(2);
+        tap(13);
+        tap(15);
         tap(0);
         if (musicVolume !== 95 || musicOff || !muted || effectsVolume !== 100) throw Error('pad audio');
         tap(0);
@@ -764,10 +776,9 @@ scenario('final shot silences the bell before sunrise and preserves results', ()
   step(0.01);
   if (phase !== 'ending' || z.length || p.hp !== 5 || cash !== 100) throw Error('fatal shot');
   onkeydown({ code: 'KeyP' });
-  onkeydown({ code: 'Enter' });
   draw();
   if (!paused || phase !== 'ending') throw Error('paused ending');
-  onkeydown({ code: 'KeyP' });
+  onkeydown({ code: 'Enter' });
   const sounds = [];
   const originalPlay = play;
   play = (...args) => {
@@ -799,10 +810,9 @@ scenario('roadside and cabin scenes freeze prep until the intro ends', () => {
   }
   if (time !== 16 || phase !== 'opening' || kits !== 5) throw Error('prep countdown started early');
   onkeydown({ code: 'KeyP' });
-  onkeydown({ code: 'Enter' });
   draw();
   if (!paused || phase !== 'opening') throw Error('paused skip');
-  onkeydown({ code: 'KeyP' });
+  onkeydown({ code: 'Enter' });
   step(0.011);
   if (phase !== 'prep' || night !== 1 || time !== 16 || z.length) throw Error('cabin start');
   step(0.01);
@@ -836,9 +846,9 @@ scenario('all four journeys preserve purchases and start with full prep time', (
     shown.clear();
     if (phase !== 'journey' || time || !g.getTransform().isIdentity) throw Error('early prep');
     onkeydown({ code: 'KeyP' });
-    onkeydown({ code: 'Enter' });
+    draw();
     if (!paused || phase !== 'journey') throw Error('paused skip');
-    onkeydown({ code: 'KeyP' });
+    onkeydown({ code: 'Enter' });
     step(0.011);
     if (night !== i + 1 || phase !== 'prep' || time !== 16 + 4 * i || kits !== 5 + i ||
         p.slot !== 2 || cash !== balance) throw Error('journey carryover');
@@ -1488,3 +1498,31 @@ scenario('title shows the configured continues beside the difficulty, independen
     }
   } finally { g.fillText = original; }
 });
+
+test('arrows and Enter navigate title, settings, pause, shop and defeat without a mouse', () =>
+  visit(process.env.PAGES_URL || hosted, async page => {
+    const press = async (...keys) => {
+      for (const key of keys) await page.keyboard.press(key);
+    };
+    await press('ArrowDown', 'Enter', 'ArrowRight', 'ArrowDown', 'ArrowRight');
+    assert.equal(await page.evaluate(() => settings.open && selectedMode === 'Hard' &&
+      countInput.value === '4' && document.activeElement === countInput), true);
+    await press('Enter', 'ArrowDown', 'ArrowLeft', 'ArrowDown', 'Enter', 'ArrowDown', 'ArrowRight', 'Enter');
+    assert.equal(await page.evaluate(() => !settings.open && musicVolume === 95 && muted &&
+      continueLimit === Infinity && preferredMode === 'Hard'), true);
+    await press('ArrowUp', 'Enter', 'Enter', 'p', 'ArrowDown', 'Enter');
+    assert.equal(await page.evaluate(() => paused && settings.open), true);
+    await press('ArrowLeft', 'ArrowUp', 'ArrowUp', 'Enter');
+    assert.equal(await page.evaluate(() => paused && !settings.open && preferredMode === 'Hard'), true);
+    await press('ArrowUp', 'Enter', 'Enter');
+    assert.equal(await page.evaluate(() => paused && !confirmingQuit), true);
+    await press('Enter');
+    await page.evaluate(() => { cash = 180; phase = 'fight'; time = 0; step(0.01); });
+    await press('ArrowDown', 'Enter');
+    assert.equal(await page.evaluate(() => cash === 60 && levels[0] === 1), true);
+    await press('ArrowUp', 'Enter', 'Enter');
+    assert.equal(await page.evaluate(() => night === 2 && phase === 'prep'), true);
+    await page.evaluate(() => hurt(5));
+    await press('ArrowRight', 'Enter');
+    assert.equal(await page.evaluate(() => night === 1 && phase === 'prep'), true);
+  }));

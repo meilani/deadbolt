@@ -33,20 +33,48 @@ function hurt(amount) {
   p.hp = Math.max(0, p.hp - amount);
   if (!p.hp) {
     phase = 'loss';
+    menuRow = 0;
     resetSound();
   }
 }
 
 onkeydown = (e) => {
-  if (settings.open || (e.target?.tagName === 'BUTTON' && ['Enter', 'Space'].includes(e.code))) return;
+  const arrow = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code);
+  if (settings.open || paused || !active()) {
+    useKeyboard();
+    if (arrow >= 0) {
+      e.preventDefault?.();
+      const delta = arrow % 2 ? 1 : -1;
+      if (settings.open && arrow >= 2) adjustSetting(delta);
+      else navigateMenu(delta);
+      return;
+    }
+    if (settings.open && e.code === 'Space' && settingRow < 4) {
+      if (e.target?.tagName === 'BUTTON') return;
+      e.preventDefault();
+      if (!e.repeat) adjustSetting(0);
+      return;
+    }
+    if (e.code === 'Enter') {
+      if (settings.open && !e.ctrlKey && !e.metaKey && (e.target === fewer || e.target === more ||
+          (modeButtons.includes(e.target) && e.target.value !== selectedMode) ||
+          channels.some(c => c.toggle === e.target))) return;
+      e.preventDefault?.();
+      if (!e.repeat) {
+        if (settings.open && (e.ctrlKey || e.metaKey)) preferences.requestSubmit();
+        else confirmMenu();
+      }
+      return;
+    }
+    if (settings.open) return;
+  }
   if (phase === 'loss' && e.code === 'KeyN' && !e.repeat) return start(true);
   useKeyboard();
   if (paused) {
     if (e.repeat) return;
     if (e.code === 'KeyP' || e.code === 'Escape') pauseChoice(0);
-    else if (confirmingQuit) {
-      if (e.code === 'Enter') pauseChoice(1);
-    } else if (e.code === 'KeyO') pauseChoice(1);
+    else if (confirmingQuit) return;
+    else if (e.code === 'KeyO') pauseChoice(1);
     else if (e.code === 'KeyQ') pauseChoice(2);
     return;
   }
@@ -66,8 +94,7 @@ onkeydown = (e) => {
   }
   if (e.code === 'Space' && phase === 'fight' && !paused && p.slot === 1) p.tap = 0.18;
   if (/^(Digit|Numpad)[123]$/.test(e.code)) selectWeapon(+e.code.slice(-1) - 1);
-  if (e.code === 'Enter' && !active()) start();
-  else if (e.code === 'KeyP' && active()) {
+  if (e.code === 'KeyP' && active()) {
     paused = true;
     held = false;
     p.tap = 0;
@@ -86,8 +113,19 @@ c.onmousemove = (e) => {
   useKeyboard();
   let r = c.getBoundingClientRect();
   mouse = { x: ((e.clientX - r.left) * 960) / r.width, y: ((e.clientY - r.top) * 580) / r.height };
-  hover = shopHit(mouse.x, mouse.y);
-  if (paused) pauseRow = pauseHit(mouse.x, mouse.y);
+  if (paused) {
+    const row = pauseHit(mouse.x, mouse.y);
+    if (row >= 0) pauseRow = row;
+  } else if (phase === 'dawn') {
+    const row = shopHit(mouse.x, mouse.y);
+    if (row >= 0) hover = row;
+  } else if (phase === 'intro') {
+    const action = titleHit(mouse.x, mouse.y);
+    if (action) menuRow = Number(action === 'options');
+  } else if (phase === 'loss' && continuesLeft && mouse.y >= 371 && mouse.y <= 415) {
+    if (mouse.x >= 226 && mouse.x <= 478) menuRow = 0;
+    if (mouse.x >= 492 && mouse.x <= 734) menuRow = 1;
+  }
 };
 c.onmousedown = (e) => {
   if (e.button) return;
@@ -99,7 +137,7 @@ c.onmousedown = (e) => {
     return;
   }
   if (paused) {
-    if (pauseRow >= 0) pauseChoice(pauseRow);
+    if (pauseHit(mouse.x, mouse.y) >= 0) confirmMenu();
     return;
   }
   if (inCutscene()) return;
@@ -107,8 +145,8 @@ c.onmousedown = (e) => {
     if (Math.floor((mouse.x - 8) / 316) === p.slot) reloadGun();
     return;
   }
-  if (phase === 'dawn' && hover !== items.length) {
-    if (hover >= 0) buy(hover);
+  if (phase === 'dawn') {
+    if (shopHit(mouse.x, mouse.y) >= 0) confirmMenu();
     return;
   }
   if (phase === 'loss' && continuesLeft > 0) {

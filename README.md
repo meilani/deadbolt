@@ -2,9 +2,11 @@
 
 [Play Deadbolt](https://meilani.github.io/deadbolt/) · [First time using Codex? Start here](CONTRIBUTING.md) · [Project instructions](AGENTS.md)
 
+Use the arrow keys, D-pad or left stick to move the gold highlight. Enter, A or Cross activates the highlighted action. Mouse clicks and shortcuts also work. In Options, use up/down to choose a row and left/right to adjust. Enter or A / Cross cycles difficulty, toggles Unlimited or audio, or activates Save or Cancel. You can also toggle with Space or X / Square. Ctrl+Enter or Menu / Options saves from any row. Escape or B / Circle cancels.
+
 Press Begin to watch the roadside prologue. Skip it with Enter, Xbox A or PlayStation Cross. Inside the cabin, listen for approaching footsteps and look for spare boards. The boarding timer starts after the scene. New runs after defeat go straight to the cabin.
 
-Open **Options** below Begin on the title screen (O or Y / Triangle) to set continues per run. The default is 3. Enter any nonnegative whole number or check Unlimited. Changes apply to new runs and are saved when browser storage is available. Music and sound effects each have an on/off toggle and a volume slider. Adjust an enabled slider to hear a short preview while gameplay stays paused. Save applies audio settings to the current game and remembers both levels, even when switched off. On a controller, use D-pad up/down to select a row, left/right to adjust, X / Square to toggle, A / Cross to save, or B / Circle to cancel.
+Open **Options** below Begin on the title screen (O or Y / Triangle) to set continues per run. The default is 3. Enter any nonnegative whole number or check Unlimited. Changes apply to new runs and are saved when browser storage is available. Music and sound effects each have an on/off toggle and a volume slider. Adjust an enabled slider to hear a short preview while gameplay stays paused. Save applies audio settings to the current game and remembers both levels, even when switched off.
 
 Press **P** or the controller Menu / Options button to pause gameplay or a cutscene. Choose Resume (P), Options (O), or Quit to Main Menu (Q). Quitting ends the run after confirmation. Press Escape to cancel. On a controller use the D-pad and A / Cross to choose, or B / Circle to go back.
 
@@ -30,7 +32,7 @@ A barricade buys time. Watch for grasping hands and six durability segments unde
 
 ## Night progression
 
-After each of the first four 30-second attacks, shop at your own pace. Press Enter, click the gold button or use Menu/Options to leave the shop. Each ten-second journey takes you inside the next location, where your flashlight reveals a clue about the Warden. Press Enter, Xbox A or PlayStation Cross to skip. Purchases carry over and prep starts after the scene. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the attempt. Survive the final wave and defeat the Warden to win.
+After each of the first four 30-second attacks, shop at your own pace. Select To Night and press Enter or A / Cross, click it, or use Menu/Options to leave the shop. Each ten-second journey takes you inside the next location, where your flashlight reveals a clue about the Warden. Press Enter, Xbox A or PlayStation Cross to skip. Purchases carry over and prep starts after the scene. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the attempt. Survive the final wave and defeat the Warden to win.
 
 | Map | Entrances | Normal prep |
 | --- | --- | --- |
@@ -77,7 +79,7 @@ Clone the repository or extract the whole ZIP, then open index.html in a desktop
 
 | Control | Action |
 | --- | --- |
-| Enter | Start, prepare the next night or retry |
+| Enter | Activate highlighted action |
 | WASD or arrow keys | Move |
 | Hold E near a door or window | Barricade |
 | 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
@@ -100,7 +102,7 @@ Connect a controller by USB or Bluetooth and press a button with the game tab in
 | Cycle weapons | LB / RB | L1 / R1 |
 | Roll during combat | B | Circle |
 | Pause or start next night from shop | Menu | Options |
-| Select shop item | D-pad up/down | D-pad up/down |
+| Navigate menus | D-pad or left stick | D-pad or left stick |
 
 ## Weapons
 

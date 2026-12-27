@@ -1,6 +1,6 @@
 // Standard Gamepad API layout. Keep physical inputs separate from keyboard state.
 const pad = {
-  active: false, index: null, buttons: [], dx: 0, dy: 0, aim: 0, row: 0,
+  active: false, index: null, buttons: [], dx: 0, dy: 0, aim: 0, stick: 0,
   confirm: '', roll: '', board: '', pause: '',
 };
 const controls = document.querySelector('footer');
@@ -16,6 +16,7 @@ window.addEventListener('keydown', resumePadAudio);
 function useKeyboard() {
   if (!pad.active) return;
   pad.active = false;
+  if (settings.open) showSettingFocus(settingRow);
   controls.innerHTML = keyboardHelp;
 }
 
@@ -29,8 +30,9 @@ function showPad(device) {
   pad.board = key('X', '□');
   pad.pause = key('Menu', 'Options');
   pad.active = true;
+  if (settings.open) showSettingFocus(settingRow);
   pad.aim = p.a;
-  pad.row = 0;
+
   const bindings = [
     ['L stick', 'Move'], ['R stick', 'Aim'], [pad.board, 'Board / Reload'],
     [key('RT', 'R2'), 'Attack'], [key('LT', 'L2'), 'Auto'],
@@ -38,6 +40,24 @@ function showPad(device) {
   ];
   controls.innerHTML = bindings.map(([key, action]) =>
     '<span><kbd>' + key + '</kbd> ' + action + '</span>').join('');
+}
+
+// Share selection and activation across the keyboard, D-pad and left stick.
+let menuRow = 0;
+function navigateMenu(direction) {
+  const wrap = (row, count) => (row + direction + count) % count;
+  if (settings.open) selectSetting(wrap(settingRow, settingRows.length));
+  else if (paused) pauseRow = wrap(pauseRow, confirmingQuit ? 2 : 3);
+  else if (phase === 'dawn') hover = wrap(hover, items.length + 1);
+  else if (phase === 'intro' || (phase === 'loss' && continuesLeft)) menuRow = wrap(menuRow, 2);
+}
+function confirmMenu() {
+  if (settings.open) {
+    adjustSetting(0);
+  } else if (paused) pauseChoice(pauseRow);
+  else if (phase === 'intro' && menuRow === 1) openSettings();
+  else if (phase === 'dawn' && hover >= 0 && hover < items.length) buy(hover);
+  else start(phase === 'loss' && menuRow === 1);
 }
 
 function pollController() {
@@ -57,6 +77,7 @@ function pollController() {
     }
     useKeyboard();
     pad.buttons = [];
+    pad.stick = 0;
     pad.dx = pad.dy = 0;
     pad.index = null;
   }
@@ -76,50 +97,26 @@ function pollController() {
   if (aiming) pad.aim = Math.atan2(ry, rx);
   else if (speed && !pad.buttons[7]) pad.aim = Math.atan2(y, x);
 
-  if (settings.open) {
-    if (pressed(1)) closeSettings();
-    else if (pressed(0)) preferences.requestSubmit();
-    else if (pressed(12) || pressed(13)) {
-      const rows = settingRows.length;
-      selectSetting((settingRow + rows + (pressed(12) ? -1 : 1)) % rows);
-    } else if (settingRow === 0) {
-      if (pressed(14) || pressed(15) || pressed(2)) {
-        const index = modeButtons.findIndex(b => b.value === selectedMode);
-        modeButtons[(index + modeButtons.length + (pressed(14) ? -1 : 1)) % modeButtons.length].click();
-      }
-    } else if (settingRow === 1) {
-      if (pressed(2)) unlimited.click();
-      else if (pressed(14) || pressed(15)) (pressed(14) ? fewer : more).click();
-    } else {
-      const channel = channels[settingRow - 2];
-      if (pressed(2)) channel.toggle.click();
-      else if (pressed(14) || pressed(15)) {
-        channel.slider.valueAsNumber += pressed(14) ? -5 : 5;
-        channel.slider.oninput();
-      }
-    }
-    return;
-  }
-  if (paused) {
-    const rows = confirmingQuit ? 2 : 3;
-    if (pauseRow < 0) pauseRow = 0;
-    if (pressed(9) || pressed(1)) pauseChoice(0);
-    else if (pressed(3) && !confirmingQuit) pauseChoice(1);
-    else if (pressed(12)) pauseRow = (pauseRow + rows - 1) % rows;
-    else if (pressed(13)) pauseRow = (pauseRow + 1) % rows;
-    else if (pressed(0)) pauseChoice(pauseRow);
-    return;
-  }
-  if ((phase === 'intro' || phase === 'loss') && pressed(3)) return openSettings();
-  if (phase === 'dawn') {
-    if (pressed(12)) pad.row = (pad.row + items.length - 1) % items.length;
-    if (pressed(13)) pad.row = (pad.row + 1) % items.length;
-    hover = pad.row;
-    if (pressed(9)) start();
-    else if (pressed(0)) buy(pad.row);
-  } else if (!active()) {
-    if (phase === 'loss' && pressed(2)) start(true);
-    else if (pressed(0) || pressed(9)) start();
+  // One step per stick deflection, with a neutral zone before the next step.
+  const stick = radius < 0.35 ? 0 : pad.stick || (radius < 0.65 ? 0 :
+    Math.abs(x) > Math.abs(y) ? (x < 0 ? 14 : 15) : (y < 0 ? 12 : 13));
+  const direction = [12, 13, 14, 15].find(i => pressed(i) || (stick === i && !pad.stick));
+  pad.stick = stick;
+  if (settings.open || paused || !active()) {
+    if (direction) {
+      const delta = direction === 12 || direction === 14 ? -1 : 1;
+      if (settings.open && direction >= 14) adjustSetting(delta);
+      else navigateMenu(delta);
+    } else if (settings.open) {
+      if (pressed(1)) closeSettings();
+      else if (pressed(0)) confirmMenu();
+      else if (pressed(2) && settingRow < 4) adjustSetting(0);
+      else if (pressed(9)) preferences.requestSubmit();
+    } else if (paused && (pressed(9) || pressed(1))) pauseChoice(0);
+    else if (pressed(3) && !confirmingQuit && (paused || phase === 'intro' || phase === 'loss')) openSettings();
+    else if (phase === 'loss' && pressed(2)) start(true);
+    else if (pressed(9)) start();
+    else if (pressed(0)) confirmMenu();
   } else if (pressed(9)) {
     paused = true;
     held = false;

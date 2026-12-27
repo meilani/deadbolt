@@ -39,6 +39,20 @@ function rule(x, y, width) {
   diamond(x, y, 5, bronze);
   diamond(x, y, 3, '#801820');
 }
+const menuStatus = document.getElementById('menu-status');
+function focusFrame(x, y, w, h, action) {
+  g.save();
+  g.strokeStyle = '#ffdf94';
+  g.lineWidth = 2;
+  g.strokeRect(x - 3, y - 3, w + 6, h + 6);
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? x : x + w;
+    const mid = y + h / 2;
+    poly('#ffdf94', edge + side * 8, mid, edge + side * 16, mid - 6, edge + side * 16, mid + 6);
+  }
+  g.restore();
+  if (!settings.open && menuStatus.textContent !== action) menuStatus.textContent = action;
+}
 function gothicButton(x, y, w, h, title) {
   let a = g.createLinearGradient(0, y, 0, y + h);
   a.addColorStop(0, '#8d3132');
@@ -145,14 +159,15 @@ function titleScreen() {
   label(pad.active ? 'Right stick to aim. Right trigger fires, left auto-attacks.' : 'Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
   label(pad.active ? 'Press ' + pad.roll + ' to roll in combat.' : 'Roll unlocks in combat. Press Shift when READY.', 480, 396, 16, bone);
   const b = titleButtons;
-  gothicButton(b.x, b.begin, b.width, b.height, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
-  gothicButton(b.x, b.options, b.width, b.height, (pad.active ? 'Y / △' : 'O') + '   /   OPTIONS');
+  gothicButton(b.x, b.begin, b.width, b.height, 'BEGIN');
+  gothicButton(b.x, b.options, b.width, b.height, 'OPTIONS');
   const modeColor = preferredMode === 'Easy' ? mint : preferredMode === 'Hard' ? '#ff8879' : gold;
   const retries = continueLimit === Infinity ? 'UNLIMITED' : String(continueLimit);
   serif('DIFFICULTY  •  ' + preferredMode.toUpperCase(), 356, 531, 14, modeColor, 1);
   line(bronze, 1, 480, 524, 480, 538);
   serif('CONTINUES  •  ' + retries, 604, 531, retries.length > 10 ? 12 : 14, gold, 1);
-  if (!pad.active) serif('Xbox / PlayStation   •   Press any controller button', 480, 551, 11, bone, 1);
+  focusFrame(b.x, menuRow ? b.options : b.begin, b.width, b.height, menuRow ? 'Options' : 'Begin');
+  label(pad.active ? 'D-pad / stick   Move     ' + pad.confirm + '   Select' : '↑ ↓   Move     Enter   Select', 480, 551, 12, bone);
   for (let j of [-1, 1]) {
     let u = 480 + 239 * j;
     for (let i = -1; i <= 1; i++) {
@@ -358,21 +373,23 @@ function pauseMenu() {
   label(confirmingQuit ? 'Your current run will be lost.' : status, 480, 205, 16, gold);
   if (confirmingQuit) label('Your saved options will stay the same.', 480, 375, 15, bone);
   const actions = confirmingQuit ? ['GO BACK', 'QUIT TO MAIN MENU'] : ['RESUME', 'OPTIONS', 'QUIT TO MAIN MENU'];
-  const shortcuts = confirmingQuit ? ['ESC', 'ENTER'] : ['P', 'O', 'Q'];
+  const shortcuts = confirmingQuit ? ['ESC', ''] : ['P', 'O', 'Q'];
   actions.forEach((action, i) => {
     const y = pauseTop() + i * 56;
-    const text = pad.active ? action : shortcuts[i] + '  /  ' + action;
+    const text = pad.active || !shortcuts[i] ? action : shortcuts[i] + '  /  ' + action;
     if (pauseRow === i) gothicButton(307, y, 346, 44, text);
     else {
       panel(309, y + 2, 342, 40, '#211a21', bronze);
       serif(text, 480, y + 23, 15, cream, 2);
     }
   });
+  focusFrame(307, pauseTop() + pauseRow * 56, 346, 44, actions[pauseRow]);
   if (pad.active) label('↑ ↓   Select     ' + pad.confirm + '   Choose     ' + pad.roll + '   Back', 480, 427, 14, gold);
-  else if (!confirmingQuit) label('Press a shortcut or click a button', 480, 427, 14, bone);
+  else label('↑ ↓   Move     Enter   Select     Esc   Back', 480, 427, 14, bone);
 }
 
 function draw() {
+  if (!paused && active() && menuStatus.textContent) menuStatus.textContent = '';
   if (phase === 'opening' || phase === 'journey') {
     if (phase === 'journey') drawJourney();
     else drawOpening();
@@ -486,11 +503,14 @@ function draw() {
         continuesLeft + (continuesLeft === 1 ? ' continue left' : ' continues left');
       label(continuesLeft ? remaining + '   •   Retry from boarding' : 'No continues left', 480, 340, 15, gold);
       if (continuesLeft) {
-        gothicButton(226, 371, 252, 44, (pad.active ? pad.confirm : 'ENTER') + ' / CONTINUE');
-        gothicButton(492, 371, 242, 44, (pad.active ? pad.board : 'N') + ' / NEW RUN');
+        gothicButton(226, 371, 252, 44, 'CONTINUE');
+        gothicButton(492, 371, 242, 44, 'NEW RUN');
+        focusFrame(menuRow ? 492 : 226, 371, menuRow ? 242 : 252, 44, menuRow ? 'New run' : 'Continue');
+        label('← →   Move     ' + (pad.active ? pad.confirm : 'Enter') + '   Select', 480, 431, 12, bone);
         return;
       }
     }
     gothicButton(327, 371, 306, 44, (pad.active ? pad.confirm : 'ENTER') + '  /  NEW RUN');
+    focusFrame(327, 371, 306, 44, 'New run');
   }
 }

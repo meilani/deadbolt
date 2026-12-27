@@ -52,13 +52,47 @@ const channels = ['music', 'sound'].map(id => {
   };
   return { toggle, slider, enable };
 });
-const settingRows = document.querySelectorAll('#difficulty-row, #retry-row, .mix-row');
+const settingRows = Array.from(document.querySelectorAll(
+  '#difficulty-row, #retry-row, .mix-row, #cancel-settings, #preferences button[type=submit]'
+));
 let settingRow = 0;
-function selectSetting(index) {
+function showSettingFocus(index) {
   settingRow = index;
-  document.getElementById('pad-settings').hidden = !pad.active;
-  settingRows.forEach((row, i) => row.classList.toggle('pad-selected', pad.active && i === index));
-  if (pad.active) settingRows[index].scrollIntoView({ block: 'nearest' });
+  const action = ['Cycle', 'Unlimited', 'Toggle', 'Toggle', 'Cancel', 'Save'][index];
+  const confirm = pad.active ? pad.confirm : 'Enter';
+  const back = pad.active ? pad.roll : 'Esc';
+  document.getElementById('pad-settings').textContent =
+    '↑ ↓ Move · ← → Adjust · ' + confirm + ' ' + action + ' · ' + back + ' Back';
+  settingRows.forEach((row, i) => row.classList.toggle('pad-selected', i === index));
+}
+preferences.addEventListener('focusin', e => {
+  const index = settingRows.findIndex(row => row.contains(e.target));
+  if (index >= 0) showSettingFocus(index);
+});
+function selectSetting(index) {
+  showSettingFocus(index);
+  const target = [modeButtons.find(b => b.value === selectedMode),
+    unlimited.checked ? unlimited : countInput, ...channels.map(c => c.slider)][index];
+  (target || settingRows[index]).focus({ preventScroll: true });
+  settingRows[index].scrollIntoView({ block: 'nearest' });
+}
+function adjustSetting(direction) {
+  if (settingRow === 0) {
+    const i = modeButtons.findIndex(b => b.value === selectedMode);
+    modeButtons[(i + (direction || 1) + modeButtons.length) % modeButtons.length].click();
+  } else if (settingRow === 1) {
+    if (unlimited.checked || !direction) unlimited.click();
+    else (direction < 0 ? fewer : more).click();
+  } else if (settingRow < 4) {
+    const { slider, toggle } = channels[settingRow - 2];
+    if (!direction) toggle.click();
+    else {
+      slider.valueAsNumber += direction * 5;
+      slider.oninput();
+    }
+  } else if (direction) return selectSetting(settingRow === 4 ? 5 : 4);
+  else return settingRows[settingRow].click();
+  selectSetting(settingRow);
 }
 let pauseRow = 0, confirmingQuit = false;
 function pauseChoice(row) {
@@ -73,6 +107,7 @@ function pauseChoice(row) {
       silenceBell();
       reset();
       phase = 'intro';
+      menuRow = 0;
     }
     return;
   }
@@ -190,6 +225,7 @@ function prepareNight(slot) {
   waveCount = 0;
   near = null;
   paused = false;
+  menuRow = 0;
   pauseRow = 0;
   confirmingQuit = false;
   phase = 'prep';
@@ -262,7 +298,7 @@ function step(dt) {
   }
   if (time === 0 && !boss?.hp) {
     time = 0;
-    pad.row = 0;
+    hover = items.length;
     if (night === nights.length) return beginEnding();
     phase = 'dawn';
     resetSound();

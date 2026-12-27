@@ -85,12 +85,13 @@
             <button type="button" id="sound" aria-label="Sound effects" aria-pressed="true">ON</button>
             <input id="sound-volume" type="range" min="0" max="100" />
           </div>
-          <p id="pad-settings" hidden>↑ ↓ Select · ← → Adjust · X / □ Toggle · A / × Save · B / ○ Cancel</p>
+          <p id="pad-settings"></p>
           <button type="button" id="cancel-settings">CANCEL</button>
           <button type="submit">SAVE</button>
         </form>
       </dialog>
       <canvas tabindex="-1" width="960" height="580" aria-label="Deadbolt. Press Enter, A or Cross to begin. Press O, Y or Triangle for options."></canvas>
+      <div id="menu-status" role="status" aria-live="polite"></div>
       <footer>
         <span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Hold to board</span
         ><span><kbd>Mouse</kbd> Aim + attack</span><span><kbd>R</kbd> Reload</span><span><kbd>Space</kbd> Auto-attack</span
