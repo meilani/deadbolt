@@ -90,7 +90,7 @@ Connect a controller by USB or Bluetooth and press a button with the game tab in
 - **2 Baseball bat** deals two damage per swing to each zombie in a 180° arc within 105 pixels. Swings start 0.64 seconds apart before upgrades. During combat, tap Space to swing once or hold it to keep swinging. The bat aims toward the nearest zombie or follows the cursor if none are around. No ammo required.
 - **3 Shotgun** fires nine pellets per blast with four shells per load. Get close so multiple pellets hit.
 
-Press R, Xbox X or PlayStation Square to reload early. Both guns reload automatically when empty. A progress bar appears beside the player and the weapon bar shows the remaining time. Reloading continues while rolling or using another weapon. Switch to the bat while reloading.
+Press R, Xbox X or PlayStation Square to reload early. Both guns reload automatically when empty. Each gun’s panel shows its reload progress and remaining time, with a brief red warning when it runs dry. Reloading continues while rolling or using another weapon. Switch to the bat while reloading.
 
 ## Development
 

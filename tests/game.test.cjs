@@ -557,7 +557,16 @@ scenario('manual reload, automatic empty cue and background refills', () => {
   const [gun, bat, shotgun] = p.weapons;
   const messages = [];
   const original = label;
-  label = (...args) => { messages.push(args[0]); original(...args); };
+  const panels = new Set();
+  label = (...args) => {
+    const [text, x, y] = args;
+    if (String(text).includes('RELOADING')) {
+      if (y < 548) throw Error('reload text outside weapon bar');
+      panels.add(Math.floor((x - 8) / 316));
+    }
+    messages.push(text);
+    original(...args);
+  };
   pressR();
   if (gun.reloading) throw Error('full gun');
   held = true;
@@ -592,8 +601,10 @@ scenario('manual reload, automatic empty cue and background refills', () => {
   const r = c.getBoundingClientRect();
   c.onmousedown({ button: 0, clientX: r.left + r.width * 832 / 960, clientY: r.top + r.height * 564 / 580 });
   if (!shotgun.reloading || held) throw Error('click reload');
+  panels.clear();
   advance(58);
   draw();
+  if (!panels.has(0) || !panels.has(2)) throw Error('missing gun panel reload');
   advance(122);
   draw();
   selectWeapon(1);
