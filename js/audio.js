@@ -2,6 +2,7 @@ let audio,
   muted = false,
   musicOff = false,
   master,
+  limiter,
   effectsBus,
   scoreBus,
   room,
@@ -242,7 +243,7 @@ function initSound() {
     audio = new AudioContext();
     master = audio.createGain();
     scoreBus = audio.createGain();
-    let limiter = audio.createDynamicsCompressor();
+    limiter = audio.createDynamicsCompressor();
     limiter.threshold.value = -14;
     limiter.ratio.value = 5;
     limiter.attack.value = 0.003;
@@ -267,6 +268,59 @@ function initSound() {
   if (audio.state === 'suspended') audio.resume();
   mix();
 }
+// Preview the existing samples through the limiter without unpausing the game
+// or advancing the score. A drag adjusts one gain instead of stacking sounds.
+let preview = null;
+function stopPreview() {
+  if (!preview) return;
+  const { bus, sources, timer } = preview;
+  preview = null;
+  clearTimeout(timer);
+  bus.gain.setTargetAtTime(0, audio.currentTime, 0.006);
+  for (const source of sources) source.stop(audio.currentTime + 0.04);
+}
+function previewVolume(music, percent) {
+  if (!percent || document.hidden || !settings.open) return stopPreview();
+  if (!audio || audio.state === 'suspended') initSound();
+  if (!audio) return;
+  const gain = 0.76 * (music ? 0.84 : 1) * percent / 100;
+  const now = audio.currentTime;
+  if (preview && preview.music !== music) stopPreview();
+  if (!preview) {
+    const bus = audio.createGain();
+    bus.gain.value = gain;
+    bus.connect(limiter);
+    preview = { music, bus, sources: new Set(), next: now };
+  }
+  const current = preview;
+  current.bus.gain.setTargetAtTime(gain, now, 0.012);
+  function sample(id, volume, rate = 1, delay = 0) {
+    const source = audio.createBufferSource();
+    const level = audio.createGain();
+    source.buffer = bank[id];
+    source.playbackRate.value = rate;
+    level.gain.value = volume;
+    source.connect(level).connect(current.bus);
+    current.sources.add(source);
+    source.onended = () => current.sources.delete(source);
+    source.start(now + delay);
+  }
+  if (now >= current.next) {
+    if (music) {
+      sample('bow', 0.115);
+      sample('bell', 0.076);
+      sample('bell', 0.076, 2 ** (3 / 12), 0.76);
+    } else {
+      sample('timber', 0.24);
+      sample('heel', 0.13, 0.9, 0.24);
+    }
+    current.next = now + (music ? 2.3 : 0.48);
+  }
+  clearTimeout(current.timer);
+  current.timer = setTimeout(stopPreview, music ? 2200 : 700);
+}
+window.addEventListener('blur', stopPreview);
+
 function stereo(o) {
   return o ? Math.max(-0.9, Math.min(0.9, (o.x - p.x) / (380 * scale))) : 0;
 }
@@ -426,6 +480,7 @@ function resetSound() {
   }
 }
 document.addEventListener?.('visibilitychange', () => {
+  if (document.hidden) stopPreview();
   if (document.hidden && active()) {
     paused = true;
     keys = {};

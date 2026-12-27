@@ -1083,3 +1083,37 @@ test('music and effects save independently, survive reload and respect cancel', 
     await page.locator('#cancel-settings').click();
     assert.equal(await page.evaluate(() => effectsVolume), 65);
   }));
+
+scenario('options preview follows the slider without changing gameplay or saved levels', () => {
+  reset();
+  openSettings();
+  if (preview) throw Error('preview on open');
+  const [music, effects] = channels;
+  function adjust(channel, value) {
+    channel.slider.value = value;
+    channel.slider.oninput();
+  }
+  adjust(music, 50);
+  const first = preview;
+  if (!paused || !first.music || Math.abs(first.bus.gain.value - 0.3192) > 0.001)
+    throw Error('music level');
+  adjust(music, 25);
+  if (first !== preview || preview.sources.size !== 3) throw Error('stacked notes');
+  adjust(effects, 80);
+  if (preview.music || Math.abs(preview.bus.gain.value - 0.608) > 0.001) throw Error('effects level');
+  effects.toggle.click();
+  adjust(effects, 40);
+  if (preview) throw Error('muted preview');
+  effects.toggle.click();
+  if (!preview) throw Error('unmute');
+  adjust(effects, 0);
+  if (preview) throw Error('silent slider');
+  adjust(music, 35);
+  closeSettings();
+  if (preview || musicVolume !== 100 || effectsVolume !== 100 || !paused || beat)
+    throw Error('cancel disturbed mix or gameplay');
+  openSettings();
+  adjust(effects, 60);
+  preferences.requestSubmit();
+  if (preview || effectsVolume !== 60 || !paused) throw Error('save preview');
+});

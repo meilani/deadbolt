@@ -24,8 +24,18 @@ const channels = ['music', 'sound'].map(id => {
     toggle.setAttribute('aria-pressed', String(on));
     toggle.textContent = on ? 'ON' : 'OFF';
   };
-  toggle.onclick = () => enable(toggle.getAttribute('aria-pressed') !== 'true');
-  slider.oninput = () => { output.value = slider.value + '%'; };
+  const audition = () => {
+    const on = toggle.getAttribute('aria-pressed') === 'true';
+    previewVolume(id === 'music', on ? slider.valueAsNumber : 0);
+  };
+  toggle.onclick = () => {
+    enable(toggle.getAttribute('aria-pressed') !== 'true');
+    audition();
+  };
+  slider.oninput = () => {
+    output.value = slider.value + '%';
+    if (settings.open) audition();
+  };
   return { toggle, slider, enable };
 });
 const settingRows = document.querySelectorAll('#retry-row, .mix-row');
@@ -72,6 +82,7 @@ preferences.onsubmit = event => {
   closeSettings();
 };
 function closeSettings() {
+  stopPreview();
   settings.close();
   // The close event runs later. Release focus before Enter can reopen Options.
   document.getElementById('options').blur();
