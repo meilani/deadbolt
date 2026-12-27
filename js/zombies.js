@@ -6,9 +6,9 @@ function spawnEnemy(wardenGate = null) {
   let runner = !king && night >= 3 && waveCount % [0, 0, 0, 10, 7, 5][night] === 0;
   let brute = !king && !runner && night >= 2 && waveCount % [0, 0, 9, 8, 6, 4][night] === 0;
   const spitter = !king && !runner && !brute && night >= 4 && waveCount % 9 === (night === 4 ? 4 : 2);
-  let hp = king ? 48 : brute ? 8 : spitter ? 4 : 2;
+  let hp = king ? 54 : brute ? 8 : spitter ? 4 : 2;
   let speed = king
-    ? 107
+    ? 118
     : brute
       ? 47 + night * 3
       : runner
@@ -37,6 +37,7 @@ function spawnEnemy(wardenGate = null) {
   const spacing = night === nights.length && time <= 22 ? 1.8 : 1;
   spawn = (spacing * (0.33 + 0.023 * time)) / nights[night - 1].rate;
 }
+const enraged = o => o.king && o.hp <= o.maxHp / 2;
 const slamWindup = 0.95;
 const slamCue = 0.3;
 function slam(o, dt) {
@@ -47,7 +48,8 @@ function slam(o, dt) {
     if (before > slamCue && o.charge <= slamCue)
       play('slamClank', 0.25, 1, stereo(o));
     if (!o.charge) {
-      o.cool = 2.8;
+      // Shorten recovery only. The chase interval and both warning cues stay fixed.
+      o.cool = enraged(o) ? 2.5 : 2.8;
       slamFx = 0.32;
       beep(128, 0.46, 'square', 22);
       slamImpact(o);
@@ -228,7 +230,8 @@ function moveZombies(dt) {
     }
     let goal = clear(o, p, 12) ? p : chase(o, (costs ??= routeCosts()));
     o.a = angle(o, goal);
-    let move = Math.min(dist(o, goal), o.speed * dt);
+    const speed = o.speed + (enraged(o) ? 20 : 0);
+    let move = Math.min(dist(o, goal), speed * dt);
     o.x += Math.cos(o.a) * move;
     o.y += Math.sin(o.a) * move;
     if (clear(o, p) && dist(p, o) < (o.king ? 47 : o.brute ? 36 : 27)) {

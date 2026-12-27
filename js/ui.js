@@ -322,7 +322,7 @@ function bossBar() {
     !boss
       ? 'THE WARDEN ARRIVES IN ' + Math.ceil(time) + 's'
       : live
-        ? 'THE WARDEN   ' + boss.hp + ' / 48'
+        ? 'THE WARDEN   ' + boss.hp + ' / ' + boss.maxHp
         : 'WARDEN DEFEATED',
     480,
     79,

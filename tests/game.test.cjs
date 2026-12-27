@@ -233,7 +233,7 @@ scenario('shop, five nights, separate Warden duel, victory, loss and reset', () 
       step(0.01);
       if (phase !== 'reveal' || boss) throw Error('missing cinematic');
       onkeydown({ code: 'Enter' });
-      if (phase !== 'fight' || time !== 0 || !boss?.king || boss.hp !== 48) throw Error('duel');
+      if (phase !== 'fight' || time !== 0 || !boss?.king || boss.hp !== 54) throw Error('duel');
       const warden = boss;
       draw();
       for (let j = 0; j < 150; j++) step(0.01);
@@ -241,7 +241,7 @@ scenario('shop, five nights, separate Warden duel, victory, loss and reset', () 
         throw Error('duel must stay one on one');
       if (cash !== before.cash || kills !== before.kills || p.hp !== 3 || p.weapons[0].rounds !== 4)
         throw Error('duel carryover');
-      damage(boss, 48);
+      damage(boss, boss.hp);
       step(0.01);
       if (phase !== 'ending') throw Error('missing ending');
       onkeydown({ code: 'Enter' });
@@ -399,7 +399,7 @@ scenario('Warden reveal freezes combat, starts music once and ends in a solo due
   draw();
   if (beat < 1 || !notes.includes('organ') || !g.getTransform().isIdentity) throw Error('title');
   advance(174);
-  if (!reveal || JSON.stringify(p) !== frozen || first.hp !== 48) throw Error('combat during reveal');
+  if (!reveal || JSON.stringify(p) !== frozen || first.hp !== first.maxHp) throw Error('combat during reveal');
   step(0.011);
   if (reveal || phase !== 'fight' || boss !== first || z.length !== 1 || scoreBus !== bus)
     throw Error('duel transition');
@@ -587,7 +587,7 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(0);
         if (reveal || phase !== 'fight' || !boss || z.length !== 1 || p.slot !== 2)
           throw Error('skip cinematic');
-        damage(boss, 48);
+        damage(boss, boss.hp);
         advance(1);
         if (phase !== 'ending') throw Error('missing controller ending');
         if (id.startsWith('Xbox')) advance(240);
@@ -706,7 +706,7 @@ scenario('Warden signals each slam twice before dealing damage', () => {
   const labels = [];
   const originalLabel = label;
   label = (...args) => { labels.push(String(args[0])); originalLabel(...args); };
-  const o = { king: true, x: p.x - 100, y: p.y, charge: 0, cool: 0, hp: 48, maxHp: 48 };
+  const o = { king: true, x: p.x - 100, y: p.y, charge: 0, cool: 0, hp: 54, maxHp: 54 };
   boss = o;
   z = [o];
   slam(o, 0.01);
@@ -727,7 +727,7 @@ scenario('Warden signals each slam twice before dealing damage', () => {
   };
   slam(o, 0.011);
   draw();
-  if (labels.some(s => /slam/i.test(s)) || !labels.some(s => s.includes('THE WARDEN   48 / 48')))
+  if (labels.some(s => /slam/i.test(s)) || !labels.some(s => s.includes('THE WARDEN   54 / 54')))
     throw Error('unexpected slam text or missing boss health');
   if (p.hp !== 3 || cues.length !== 2 || !slamFx) throw Error('impact');
   if (!fx.some(f => f.impact === 'dust') || !fx.some(f => f.impact === 'chip'))
@@ -872,7 +872,7 @@ scenario('Warden heartbeat drives runes and zombie blood dries away', () => {
   const sounds = [];
   const original = play;
   play = name => sounds.push(name);
-  const o = { king: true, hp: 48, x: p.x, y: p.y, heartbeat: 0.79 };
+  const o = { king: true, hp: 54, x: p.x, y: p.y, heartbeat: 0.79 };
   for (const dt of [0.02, 0.18]) {
     advanceHeartbeat(o, dt);
     if (runePulse(o.heartbeat) < 0.9) throw Error('missed pulse');
@@ -1167,3 +1167,25 @@ test('pause menu preserves the run until a deliberate quit', () =>
     await click(440);
     assert.equal(await page.evaluate(() => phase), 'opening');
   }));
+
+scenario('the Warden gains speed and recovers sooner at half health', () => {
+  reset();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  time = 0;
+  spawnEnemy(gates[0]);
+  if (boss.hp !== 54 || boss.maxHp !== 54) throw Error('Warden health');
+  for (const [hp, speed, cooldown] of [[28, 118, 2.8], [27, 138, 2.5]]) {
+    Object.assign(boss, { hp, x: p.x - 80, y: p.y, cool: 1, charge: 0 });
+    const x = boss.x;
+    moveZombies(0.01);
+    if (Math.abs(boss.x - x - speed * 0.01) > 0.001) throw Error('chase speed');
+    boss.cool = 0;
+    slam(boss, 0.01);
+    if (boss.charge !== 0.95) throw Error('warning changed');
+    slam(boss, 0.95);
+    if (boss.cool !== cooldown || !slam(boss, 0.54)) throw Error('slam recovery');
+    if (slam(boss, 0.02) !== (hp > 27)) throw Error('chase restart');
+  }
+});
