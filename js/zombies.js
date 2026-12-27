@@ -69,6 +69,9 @@ function slam(o, dt) {
 const rushWindup = 0.8;
 const rushCue = 0.24;
 const crashStun = 1.5;
+const stunWarning = 0.6;
+const stunnedWarden = o => o.king && o.stun > 0;
+const stunBonus = 0.5;
 function insideRushBounds(o) {
   return o.x >= 85 * scale && o.x <= 875 * scale && o.y >= 117 * scale && o.y <= 517 * scale;
 }
@@ -159,15 +162,26 @@ function wardenCoil(age, power, side) {
   line('#81dfff', 0.6, -4, 26, -5, 31, -3 + bend, 34);
 }
 
+function wardenRunePower(o) {
+  if (!o.king || o.fallen) return 0;
+  if (!stunnedWarden(o)) return runePulse(o.heartbeat || 0);
+  if (o.stun > stunWarning) return 0.45;
+  if (reducedMotion.matches) return 1;
+  // Two dips on the simulation clock, ending at full brightness.
+  return 0.61 + 0.39 * Math.cos(tau * 2 * o.stun / stunWarning);
+}
+
 function heavy(o) {
   const age = o.heartbeat || 0;
   const rage = !o.fallen && enraged(o);
-  const power = o.king && !o.fallen ? runePulse(age) : 0;
+  const power = wardenRunePower(o);
+  const stunned = !o.fallen && stunnedWarden(o);
+  const redRunes = rage && !(stunned && o.stun <= stunWarning);
   let k = o.king,
     size = k ? 2.18 : 1.55;
   if (rage) {
     const flare = reducedMotion.matches ? 0 : (o.flare || 0) / 0.6;
-    glow(o.x, o.y, 90 + 22 * power + 55 * flare, '#ff002a99');
+    glow(o.x, o.y, 90 + 22 * (stunned ? 0.45 : power) + 55 * flare, '#ff002a99');
   } else if (k && !o.fallen) glow(o.x, o.y, 94, '#ff4d2966');
   local(o.x, o.y, o.a || 0, () => {
     g.scale(size, size);
@@ -183,7 +197,6 @@ function heavy(o) {
     const rush = !o.fallen && o.rush;
     const brace = rush?.windup ? 1 - rush.windup / rushWindup : 0;
     const running = rush && !rush.windup;
-    const stunned = !o.fallen && o.stun > 0;
     let stride = o.fallen || stunned || charging || thrust || rush ? 0 : Math.sin(performance.now() * 0.005) * 3;
     oval(-2, 3, 23, 23, '#1a112388');
     for (let s of [-1, 1]) oval(-15 + stride * s, 10 * s, 10, 6, '#3c2930');
@@ -225,7 +238,7 @@ function heavy(o) {
       line(metal, 3, x - 6, 10, x - 4, 20);
       for (let j of [-3, 0, 3]) line(pen, 1, x + 3, 15 + j, x + 7, 15 + j);
       if (charging && o.charge <= slamCue) line('#fff4ac', 2, x - 4, 10, x + 6, 11, x + 8, 16);
-      if (k) bindingRune(x - 1, 15, 0.38, power, rage);
+      if (k) bindingRune(x - 1, 15, 0.38, power, redRunes);
       g.restore();
       paint(metal, -17, 12, -7, 25, 4, 24, 10, 15, 3, 8);
       line(rim, 2, -13, 14, -6, 21, 4, 20);
@@ -248,7 +261,7 @@ function heavy(o) {
     line('#35252b', 1, -5, 0, 8, 0);
     if (k) {
       if (!o.fallen) wardenCrown();
-      bindingRune(-3, 0, 0.45, power, rage);
+      bindingRune(-3, 0, 0.45, power, redRunes);
     } else {
       paint('#627990', -4, -12, -10, -10, -14, 0, -10, 10, -4, 12);
       line(rim, 2, -7, -9, -10, 0, -7, 9);

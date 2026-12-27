@@ -317,7 +317,7 @@ function weaponBar() {
 function bossBar() {
   if (night !== 5 || phase !== 'fight') return;
   let live = boss && boss.hp > 0;
-  const status = live && boss.stun > 0 ? 'STUNNED' : live && enraged(boss) ? 'ENRAGED' : '';
+  const status = live && stunnedWarden(boss) ? 'STUNNED +' + stunBonus * 100 + '%' : live && enraged(boss) ? 'ENRAGED' : '';
   box(321, 67, 318, 30, '#11121bec');
   label(
     !boss

@@ -1302,8 +1302,30 @@ scenario('a perimeter crash shakes briefly and leaves the Warden vulnerable for 
   for (let i = 0; i < 149; i++) step(0.01);
   offset = undefined;
   draw();
-  if (boss.x !== x || boss.hp !== 22 || !boss.stun || offset || fx.some(f => f.impact))
+  if (boss.x !== x || boss.hp !== 21 || !boss.stun || offset || fx.some(f => f.impact))
     throw Error('stun or debris timing');
   for (let i = 0; i < 4; i++) step(0.01);
   if (boss.stun || boss.x >= x || boss.rush) throw Error('failed to resume pursuit');
+});
+
+scenario('only a wall stun boosts damage and warns before recovery', () => {
+  reset();
+  const o = { king: true, hp: 24, maxHp: 54, cool: 2.7, x: p.x, y: p.y };
+  damage(o, 1);
+  if (o.hp !== 23) throw Error('bonus during normal recovery');
+  o.stun = 1.5;
+  damage(o, 1);
+  if (o.hp !== 21.5 || wardenRunePower(o) !== 0.45) throw Error('stunned hit');
+  o.stun = 0.45;
+  const dip = wardenRunePower(o);
+  o.stun = 0.3;
+  if (dip >= wardenRunePower(o)) throw Error('missing warning');
+  o.stun = 0.01;
+  damage(o, 4);
+  if (o.hp !== 15.5) throw Error('boosted hit during warning');
+  wardenRush(o, 0.02);
+  damage(o, 1);
+  if (o.hp !== 14.5 || wardenRunePower(o) !== runePulse(0)) throw Error('bonus after recovery');
+  damage({ hp: 2, stun: 1, x: p.x, y: p.y }, 1);
+  if (kills) throw Error('unexpected kill');
 });
