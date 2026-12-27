@@ -128,6 +128,16 @@ function makeSounds() {
   sample('slamClank', 0.26, (t, u, n) =>
     decay(t, 14) * (s(3920 * t) + 0.6 * s(6511 * t) + 0.45 * s(11207 * t) + n * decay(t, 80))
   );
+  // A rising coil whine and a separate electrical snap cue the sideways dodge.
+  sample('coilRise', 0.8, (t, u, n, a) => {
+    const phase = tau * (128 * t + 280 * t * t) + 0.45 * s(113 * t);
+    return Math.min(1, t * 30, (1 - u) * 6) * (0.35 + u) *
+      (s(phase) + 0.43 * s(2.02 * phase) + 0.55 * a);
+  });
+  sample('coilSnap', 0.22, (t, u, n, a) =>
+    decay(t, 21) * (n - a + s(tau * (1160 * t - 2200 * t * t))) +
+    0.55 * decay(Math.abs(t - 0.07), 55) * n
+  );
   // A low rasp with short rising bubbles as the throat fills.
   sample('spitGurgle', 0.76, (t, u, n, a, b) => {
     const throat = tau * (94 * t + 47 * t * t) + 0.8 * s(81 * t);

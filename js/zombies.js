@@ -66,6 +66,53 @@ function slam(o, dt) {
   }
   return false;
 }
+const rushWindup = 0.8;
+const rushCue = 0.24;
+function insideRushBounds(o) {
+  return o.x >= 85 * scale && o.x <= 875 * scale && o.y >= 117 * scale && o.y <= 517 * scale;
+}
+function wardenRush(o, dt) {
+  o.rushCooldown = Math.max(0, (o.rushCooldown || 0) - dt);
+  if (!o.rush) {
+    // Slam owns close range and its recovery. Lock the heading before the warning.
+    if (!enraged(o) || o.charge || o.cool > 0 || o.rushCooldown || o.flare) return false;
+    if (!insideRushBounds(o)) return false;
+    const range = dist(o, p);
+    if (range < 175 || range > 490 || !clear(o, p, 12)) return false;
+    o.a = angle(o, p);
+    o.rush = { windup: rushWindup, remaining: range + 85 };
+    play('coilRise', 0.27, 1, stereo(o));
+    return true;
+  }
+  const rush = o.rush;
+  if (rush.windup > 0) {
+    const before = rush.windup;
+    rush.windup = Math.max(0, before - dt);
+    if (before > rushCue && rush.windup <= rushCue) play('coilSnap', 0.3, 1, stereo(o));
+    if (!rush.windup) play('scrape', 0.32, 1.4, stereo(o));
+    return true;
+  }
+
+  const travel = Math.min(rush.remaining, 860 * dt);
+  const next = { x: o.x + travel * Math.cos(o.a), y: o.y + travel * Math.sin(o.a) };
+  const blocked = !clear(o, next, 12) || !insideRushBounds(next);
+  if (!blocked) {
+    Object.assign(o, next);
+    rush.remaining -= travel;
+    if (!rush.hit && dist(o, p) < 47 && clear(o, p)) {
+      rush.hit = true;
+      hurt(2);
+    }
+  }
+  if (blocked || rush.remaining <= 0) {
+    if (blocked) play('timber', 0.32, 0.65, stereo(o));
+    o.rush = null;
+    o.rushCooldown = 5;
+    o.cool = 2.7; // Hold still for 0.75 seconds before resuming pursuit.
+  }
+  return true;
+}
+
 function wardenCrown() {
   paint('#997646', -5, -12, -18, -17, -11, -6, -23, 0, -11, 6, -18, 17, -5, 12);
   line(gold, 1, -8, -11, -8, 11);
@@ -123,9 +170,26 @@ function heavy(o) {
     const strike = charging ? Math.max(0, 1 - o.charge / 0.14) ** 2 : 0;
     const raised = lift * (2 - lift) * (1 - strike);
     const thrust = strike || (k ? slamFx / 0.32 : 0);
-    let stride = o.fallen || charging || thrust ? 0 : Math.sin(performance.now() * 0.005) * 3;
+    const rush = !o.fallen && o.rush;
+    const brace = rush?.windup ? 1 - rush.windup / rushWindup : 0;
+    const running = rush && !rush.windup;
+    let stride = o.fallen || charging || thrust || rush ? 0 : Math.sin(performance.now() * 0.005) * 3;
     oval(-2, 3, 23, 23, '#1a112388');
     for (let s of [-1, 1]) oval(-15 + stride * s, 10 * s, 10, 6, '#3c2930');
+    if (rush) {
+      // Lean back and draw the arms in, then lead with one shoulder.
+      const ready = rush.windup <= rushCue;
+      for (const side of [-1, 1]) {
+        const y = 21 * side;
+        glow(-4, y, ready ? 22 : 10 + 10 * brace, ready ? '#abffffff' : '#327bffff');
+        if (running && !reducedMotion.matches) {
+          poly('#75dcffa8', 0, y, -57, y * 0.75, -5, y - side * 6);
+          line('#d4ffff', 1, -10, y, -38, y * 0.87);
+        }
+      }
+      g.translate(running ? 5 : -7 * brace, 0);
+      g.rotate(running ? -0.24 : 0.32 * brace);
+    }
     g.translate(-4 * raised + 4 * thrust, 0);
     oval(-4, 0, 17, 21, metal);
     for (let s of [-1, 1]) {
@@ -135,7 +199,7 @@ function heavy(o) {
       g.translate(1, 15);
       g.rotate(1.12 * raised - 0.22 * thrust);
       g.translate(-1, -15);
-      const x = 18 + s * stride + 9 * thrust + 4 * raised;
+      const x = 18 + s * stride + 9 * thrust + 4 * raised - 8 * brace + (running ? 8 * s : 0);
       oval(x / 2, 17, x / 2 + 6, 7, skin, -0.18);
       g.translate(x, 15);
       g.scale(1 + 0.35 * raised, 1 + 0.35 * raised);
@@ -152,7 +216,12 @@ function heavy(o) {
       for (let u of [-8, -2, 4]) dot(u, 16, 1.2, rim);
       line('#0f0c13', 1.3, -8, 11, -7, 17, 0, 19, 5, 16);
       line(rim, 1, -6, 12, 0, 14, 5, 13);
-      if (k) wardenCoil(age, power, s);
+      if (k) wardenCoil(age, rush ? 1.4 : power, s);
+      if (brace && rush.windup <= rushCue) {
+        glow(-4, 28, 18, '#42dfffff');
+        line('#ecffff', 2, -10, 23, -6, 31, -2, 27, 3, 33, 8, 25);
+        diamond(-4, 29, 4, '#ffffff');
+      }
       g.restore();
     }
     paint(skin, -13, -7, -6, -13, 7, -12, 13, -8, 16, 0, 12, 9, 3, 12, -8, 11, -13, 5);
@@ -223,7 +292,7 @@ function moveZombies(dt) {
   let costs;
   for (let o of z) {
     o.flash -= dt;
-    if (o.king && slam(o, dt)) {
+    if (o.king && (wardenRush(o, dt) || slam(o, dt))) {
       if (!p.hp) return;
       continue;
     }

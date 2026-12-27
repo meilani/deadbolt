@@ -1214,3 +1214,59 @@ scenario('Warden roars once on crossing half health and accelerates the rune clo
   if (cues.length !== 3) throw Error('roar on lethal hit');
   play = original;
 });
+
+scenario('enraged charge warns, commits to a lane, hits once and respects rolls and cover', () => {
+  initSound();
+  reset();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  time = 0;
+  spawnEnemy(gates[0]);
+  const original = play, sounds = [];
+  play = (...args) => { sounds.push(args[0]); return original(...args); };
+  const x = p.x - 250, y = p.y;
+  Object.assign(boss, { x, y, hp: 28 });
+  if (wardenRush(boss, 0.01)) throw Error('early charge');
+  boss.hp = 27;
+  boss.cool = 1;
+  if (wardenRush(boss, 0.01)) throw Error('overlap');
+  function launch() {
+    Object.assign(boss, { x, y, cool: 0, rushCooldown: 0 });
+    sounds.length = 0;
+    moveZombies(0.01);
+    if (sounds.join() !== 'coilRise' || !boss.rush) throw Error('windup');
+    for (let i = 0; i < 57; i++) moveZombies(0.01);
+    draw();
+    if (sounds.join() !== 'coilRise,coilSnap' || boss.x !== x) throw Error('warning');
+  }
+  function finish() {
+    for (let i = 0; i < 68; i++) moveZombies(0.01);
+    if (boss.rush || !boss.rushCooldown || boss.cool <= 1.95) throw Error('recovery');
+  }
+  launch();
+  p.y += 100;
+  finish();
+  if (boss.y !== y || boss.x <= p.x || p.hp !== 5) throw Error('homing');
+  p.y = y;
+  launch();
+  keys.KeyS = true;
+  dodge();
+  keys.KeyS = false;
+  for (let i = 0; i < 68; i++) {
+    movePlayer(0.01);
+    moveZombies(0.01);
+  }
+  if (p.hp !== 5 || p.y < y + 100 || boss.rush) throw Error('sideways roll failed');
+  p.y = y;
+  launch();
+  finish();
+  if (p.hp !== 3) throw Error('charge damage');
+  launch();
+  walls.push({ l: x + 100, r: x + 120, t: y - 80, b: y + 80 });
+  finish();
+  if (boss.x >= x + 100) throw Error('crossed wall');
+  boss.cool = boss.rushCooldown = 0;
+  if (wardenRush(boss, 0.01)) throw Error('targeted through wall');
+  play = original;
+});
