@@ -1189,3 +1189,28 @@ scenario('the Warden gains speed and recovers sooner at half health', () => {
     if (slam(boss, 0.02) !== (hp > 27)) throw Error('chase restart');
   }
 });
+
+scenario('Warden roars once on crossing half health and accelerates the rune clock', () => {
+  initSound();
+  reset();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  spawnEnemy(gates[0]);
+  const original = play, cues = [];
+  play = (...args) => { cues.push(args[0]); return original(...args); };
+  damage(boss, 26);
+  advanceHeartbeat(boss, 0.2);
+  if (cues.length || boss.heartbeat !== 0.2) throw Error('early rage');
+  damage(boss, 1);
+  damage(boss, 2);
+  advanceHeartbeat(boss, 0.2);
+  if (cues.join() !== 'wardenRoar' || boss.heartbeat !== 0.5 || !boss.flare) throw Error('rage transition');
+  if (!bank.wardenRoar.getChannelData(0).some(v => Math.abs(v) > 0.5)) throw Error('silent roar');
+  draw();
+  advanceHeartbeat(boss, 0.41);
+  if (boss.flare || cues.join() !== 'wardenRoar,heart,heart') throw Error('rage pulse');
+  damage({ ...boss, hp: 28 }, 30);
+  if (cues.length !== 3) throw Error('roar on lethal hit');
+  play = original;
+});

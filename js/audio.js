@@ -195,16 +195,19 @@ function makeSounds() {
     decay(t, 5) * (s(tau * 52 * t + 15 * (1 - decay(t, 34))) + 0.8 * b + decay(t, 28) * a)
   );
   // Irregular glottal pulses passed through moving vowel resonances.
-  for (let m = 0; m < 3; m++) {
+  for (let m = 0; m < 4; m++) {
+    const roar = m === 3;
     let phase = 0,
       prev = 0,
       rough = 0,
       res = [0, 0, 0],
       last = [0, 0, 0],
       co = [0, 0, 0];
-    sample('moan' + m, [2.45, 1.96, 2.86][m], (t, u, n, a, b, j) => {
-      let open = s(Math.PI * u),
-        pitch = [69, 88, 56][m] + open * (17 + 7 * m) - u * 24 + 3 * s(29 * t) + 2 * s(16 * t);
+    sample(roar ? 'wardenRoar' : 'moan' + m, [2.45, 1.96, 2.86, 1.24][m], (t, u, n, a, b, j) => {
+      // The roar opens abruptly, then falls into a rough low register.
+      const open = roar ? (1 - decay(t, 32)) * (1 - u ** 3) : s(Math.PI * u);
+      const pitch = roar ? 48 + open * (79 - 62 * u) + 6 * s(48 * t)
+        : [69, 88, 56][m] + open * (17 + 7 * m) - u * 24 + 3 * s(29 * t) + 2 * s(16 * t);
       phase += pitch / sr;
       if (phase >= 1) {
         phase--;
@@ -229,6 +232,8 @@ function makeSounds() {
         res[h] = y;
         v += y * [0.008, 0.006, 0.004][h];
       }
+      if (roar) return open * (0.85 + 0.15 * s(74 * t)) *
+        Math.tanh(v * 3.6 + b * 2.1 + 0.52 * s(tau * phase));
       return (
         open ** 0.7 *
         (0.69 + 0.21 * s(13 * t) + 0.17 * s(35 * t) + 0.08 * s(63 * t)) *

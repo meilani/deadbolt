@@ -41,7 +41,12 @@ function updatePickups(dt) {
 function damage(o, n) {
   if (o.hp <= 0) return;
   o.flash = 0.09;
+  const wasEnraged = enraged(o);
   o.hp = Math.max(0, o.hp - n);
+  if (o.hp && !wasEnraged && enraged(o)) {
+    o.flare = 0.6;
+    play('wardenRoar', o.charge > 0 ? 0.24 : 0.38, 1, stereo(o));
+  }
   if (!o.hp) {
     kills++;
     let reward = o.king ? 100 : o.brute ? 25 : o.spitter ? 20 : o.runner ? 15 : 5;

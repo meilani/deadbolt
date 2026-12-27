@@ -76,7 +76,8 @@ function wardenCrown() {
 // One clock drives the sound, inscriptions and discharge, even with audio muted.
 function advanceHeartbeat(o, dt) {
   const before = o.heartbeat || 0;
-  o.heartbeat = before + dt;
+  o.flare = Math.max(0, (o.flare || 0) - dt);
+  o.heartbeat = before + dt * (enraged(o) ? 1.5 : 1);
   for (const offset of [0.8, 0.98]) {
     if (Math.floor(before - offset) < Math.floor(o.heartbeat - offset))
       play('heart', offset === 0.8 ? 0.13 : 0.08, offset === 0.8 ? 0.94 : 1.18, stereo(o));
@@ -103,10 +104,14 @@ function wardenCoil(age, power, side) {
 
 function heavy(o) {
   const age = o.heartbeat || 0;
+  const rage = !o.fallen && enraged(o);
   const power = o.king && !o.fallen ? runePulse(age) : 0;
   let k = o.king,
     size = k ? 2.18 : 1.55;
-  if (k && !o.fallen) glow(o.x, o.y, 94, '#ff4d2966');
+  if (rage) {
+    const flare = reducedMotion.matches ? 0 : (o.flare || 0) / 0.6;
+    glow(o.x, o.y, 90 + 22 * power + 55 * flare, '#ff002a99');
+  } else if (k && !o.fallen) glow(o.x, o.y, 94, '#ff4d2966');
   local(o.x, o.y, o.a || 0, () => {
     g.scale(size, size);
     let skin = o.flash > 0 ? cream : k ? '#918483' : '#8f978a',
@@ -140,7 +145,7 @@ function heavy(o) {
       line(metal, 3, x - 6, 10, x - 4, 20);
       for (let j of [-3, 0, 3]) line(pen, 1, x + 3, 15 + j, x + 7, 15 + j);
       if (charging && o.charge <= slamCue) line('#fff4ac', 2, x - 4, 10, x + 6, 11, x + 8, 16);
-      if (k) bindingRune(x - 1, 15, 0.38, power);
+      if (k) bindingRune(x - 1, 15, 0.38, power, rage);
       g.restore();
       paint(metal, -17, 12, -7, 25, 4, 24, 10, 15, 3, 8);
       line(rim, 2, -13, 14, -6, 21, 4, 20);
@@ -158,7 +163,7 @@ function heavy(o) {
     line('#35252b', 1, -5, 0, 8, 0);
     if (k) {
       if (!o.fallen) wardenCrown();
-      bindingRune(-3, 0, 0.45, power);
+      bindingRune(-3, 0, 0.45, power, rage);
     } else {
       paint('#627990', -4, -12, -10, -10, -14, 0, -10, 10, -4, 12);
       line(rim, 2, -7, -9, -10, 0, -7, 9);
@@ -166,7 +171,7 @@ function heavy(o) {
     for (let s of [-1, 1]) {
       oval(4, s * 6, 4, 4, pen);
       if (charging) glow(5, s * 6, 8 + 6 * lift, '#ff3718ee');
-      if (!o.fallen) dot(5, s * 6, 2.3 + lift, charging ? '#fff8bf' : k ? gold : red);
+      if (!o.fallen) dot(5, s * 6, 2.3 + lift, charging ? '#fff8bf' : rage ? '#ff283e' : k ? gold : red);
       line(pen, 2, -1, s * 10, 3, s * 2);
     }
     paint('#171316', 8, -6, 14, -5, 16, 0, 14, 5, 8, 6);

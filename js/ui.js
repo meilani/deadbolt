@@ -322,12 +322,12 @@ function bossBar() {
     !boss
       ? 'THE WARDEN ARRIVES IN ' + Math.ceil(time) + 's'
       : live
-        ? 'THE WARDEN   ' + boss.hp + ' / ' + boss.maxHp
+        ? (enraged(boss) ? 'THE WARDEN  •  ENRAGED   ' : 'THE WARDEN   ') + boss.hp + ' / ' + boss.maxHp
         : 'WARDEN DEFEATED',
     480,
     79,
     14,
-    live ? gold : cream
+    live && enraged(boss) ? '#ff8278' : live ? gold : cream
   );
   if (live) box(327, 90, (306 * boss.hp) / boss.maxHp, 5, red);
 }

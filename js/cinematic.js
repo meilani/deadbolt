@@ -981,14 +981,14 @@ function hiddenPassage(open) {
 }
 
 // The same binding mark connects the prison trials, the bell and its maker.
-function bindingRune(x, y, size, power) {
+function bindingRune(x, y, size, power, rage = false) {
   local(x, y, 0, () => {
     g.scale(size, size);
-    if (power > 0) glow(0, 0, 24 * power, '#ff5611db');
+    if (power > 0) glow(0, 0, 24 * power, rage ? '#ff002aff' : '#ff5611db');
     for (const side of [-1, 1]) {
       const shape = [0, -14, side * 10, 1, 0, 9, 0, -6, side * 12, -12];
       line('#391424', 5, ...shape);
-      if (power > 0.15) line('#ffe48a', 2 * power, ...shape);
+      if (power > 0.15) line(rage ? '#ff243a' : '#ffe48a', rage ? 1.6 + 1.6 * power : 2 * power, ...shape);
     }
     line('#391424', 3, 0, 8, 0, 15);
   });
