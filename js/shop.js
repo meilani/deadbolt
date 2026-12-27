@@ -85,5 +85,5 @@ function shop() {
     cream
   );
 
-  gothicButton(318, 500, 324, 44, (pad.active ? pad.pause : 'ENTER') + '  /  PREP NIGHT ' + (night + 1));
+  gothicButton(318, 500, 324, 44, (pad.active ? pad.pause : 'ENTER') + '  /  TO NIGHT ' + (night + 1));
 }

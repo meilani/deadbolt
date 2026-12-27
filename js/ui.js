@@ -270,8 +270,9 @@ function bossBar() {
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function draw() {
-  if (phase === 'opening') {
-    drawOpening();
+  if (phase === 'opening' || phase === 'journey') {
+    if (phase === 'journey') drawJourney();
+    else drawOpening();
     skipPrompt();
     if (paused) label((pad.active ? pad.confirm : 'P') + '  /  RESUME', 480, 553, 15, gold);
     return;

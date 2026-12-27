@@ -14,7 +14,7 @@ A barricade buys time. Watch for grasping hands and six durability segments unde
 
 ## Night progression
 
-After each of the first four 30-second attacks, shop at your own pace. Press Enter or click the gold button to start rebuilding. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the run. Survive the final wave and defeat the Warden to win.
+After each of the first four 30-second attacks, shop at your own pace. Press Enter, click the gold button or use Menu/Options to leave the shop. A seven-second story scene leads to each new location. Press Enter, Xbox A or PlayStation Cross to skip. Purchases carry over and prep starts after the scene. Every entrance resets, health and ammo refill, and you keep your selected weapon, upgrades, cash and kills. Losing all five health points ends the run. Survive the final wave and defeat the Warden to win.
 
 | Map | Entrances | Prep |
 | --- | --- | --- |

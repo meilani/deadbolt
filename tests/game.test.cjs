@@ -256,6 +256,8 @@ scenario('shop, five nights, separate Warden duel, victory, loss and reset', () 
         buy(3);
       }
       start();
+      if (phase !== 'journey') throw Error('missing journey');
+      onkeydown({ code: 'Enter' });
       if (kits !== 6 || p.hp !== 5 || cash !== 100 * (i - 1)) throw Error('carry');
     }
   }
@@ -334,6 +336,8 @@ scenario('roll upgrades change recharge across nights and reset on restart', () 
   if (phase !== 'dawn' || cash !== 860 || rollCooldown() !== 2.1) throw Error('first tier');
   draw();
   click(480, 522);
+  if (phase !== 'journey') throw Error('shop departure');
+  skipCutscene();
   if (night !== 2 || phase !== 'prep') throw Error('shop exit');
   phase = 'fight';
   dodge();
@@ -346,6 +350,7 @@ scenario('roll upgrades change recharge across nights and reset on restart', () 
   draw();
   if (cash !== 400 || levels[4] !== 3) throw Error('price or cap');
   start();
+  skipCutscene();
   phase = 'fight';
   dodge();
   for (let i = 0; i < 129; i++) movePlayer(0.01);
@@ -556,6 +561,8 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(13);
         if (hover !== 0) throw Error('shop wrap');
         tap(9);
+        if (phase !== 'journey') throw Error('controller departure');
+        tap(0);
         if (phase !== 'prep' || night !== 2) throw Error('next night');
         night = 5;
         prepareNight(2);
@@ -756,4 +763,30 @@ scenario('roadside opening freezes prep until the cabin door closes', () => {
   hurt(5);
   start();
   if (phase !== 'prep' || time !== 16) throw Error('retry');
+});
+
+scenario('all four journeys preserve purchases and start with full prep time', () => {
+  reset();
+  for (let i = 1; i <= 4; i++) {
+    phase = 'dawn';
+    time = 0;
+    cash = 1000;
+    p.slot = 2;
+    buy(3);
+    const balance = cash;
+    onkeydown({ code: 'Enter' });
+    if (night !== i || phase !== 'journey') throw Error('journey order');
+    for (let j = 0; j < 699; j++) {
+      step(0.01);
+      if (j === 160 || j === 520) draw();
+    }
+    if (phase !== 'journey' || time || !g.getTransform().isIdentity) throw Error('early prep');
+    onkeydown({ code: 'KeyP' });
+    onkeydown({ code: 'Enter' });
+    if (!paused || phase !== 'journey') throw Error('paused skip');
+    onkeydown({ code: 'KeyP' });
+    step(0.011);
+    if (night !== i + 1 || phase !== 'prep' || time !== 16 + 4 * i || kits !== 5 + i ||
+        p.slot !== 2 || cash !== balance) throw Error('journey carryover');
+  }
 });

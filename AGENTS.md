@@ -15,7 +15,7 @@ Check the current branch and working tree before editing. Preserve unrelated wor
 | File | Responsibility |
 | --- | --- |
 | config.js | Shared state, difficulty, base loadout, gate and board constants |
-| cinematic.js | Opening, Warden reveal and victory cutscenes, camera, timing and skip transition |
+| cinematic.js | Opening, between-night journeys, Warden reveal and victory cutscenes, camera, timing and skip transition |
 | game.js | Startup, reset, night transitions, simulation step and frame loop |
 | controller.js | Standard gamepad polling, controller prompts and shop navigation |
 | player.js | Input, movement, damage to the player and pause |

@@ -63,9 +63,7 @@ function prepareNight(slot) {
 
 function start() {
   if (phase === 'dawn') {
-    night++;
-    prepareNight(p.slot);
-    beep(260, 0.3, 'triangle', 520);
+    beginJourney();
     return;
   }
   const opening = phase === 'intro';
@@ -76,6 +74,7 @@ function start() {
 }
 
 function step(dt) {
+  if (phase === 'journey') return advanceJourney(dt);
   if (phase === 'opening') return advanceOpening(dt);
   if (phase === 'ending') return advanceEnding(dt);
   if (reveal) return advanceReveal(dt);
