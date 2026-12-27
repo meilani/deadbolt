@@ -76,6 +76,50 @@ function burst(o, col) {
     fx.push({ x: o.x, y: o.y, vx: rand() * 180 - 90, vy: rand() * 180 - 90, t: 0.28, col });
 }
 
+function slamImpact(o) {
+  // Anchor each spray to the planted fist. Fixed scatter keeps gameplay RNG untouched.
+  const angle = o.a || 0;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  for (const side of [-1, 1]) {
+    const x = o.x + 66 * c - side * 20 * s;
+    const y = o.y + 66 * s + side * 20 * c;
+    const count = reducedMotion.matches ? 5 : 16;
+    for (let i = 0; i < count; i++) {
+      const dust = i % 2 === 0;
+      const a = angle + side * (0.3 + i * 2.4);
+      const speed = (dust ? 75 : 160) + (i * 47) % 120;
+      const life = (dust ? 0.48 : 0.31) + (i % 5) * 0.04;
+      const travel = reducedMotion.matches ? 0.3 : 1;
+      fx.push({
+        x, y, vx: Math.cos(a) * speed * travel, vy: Math.sin(a) * speed * travel,
+        t: life, life, impact: dust ? 'dust' : 'chip', spin: side * (6 + i),
+        size: dust ? 19 + i : 3 + i % 4,
+      });
+    }
+  }
+}
+
+function drawImpactParticle(f) {
+  const age = 1 - f.t / f.life;
+  if (f.impact === 'dust') {
+    g.save();
+    g.globalAlpha = 0.78 * (1 - age) ** 1.6;
+    glow(f.x, f.y, f.size * (1 + age * 1.9), '#e9cda4');
+    g.restore();
+    return;
+  }
+  const h = (reducedMotion.matches ? 4 : 20) * 4 * age * (1 - age);
+  const r = f.size;
+  local(f.x, f.y, 0, () => {
+    g.globalAlpha = Math.min(1, f.t * 8);
+    dot(2, 3, r, '#110b1599');
+    g.translate(0, -h);
+    g.rotate(f.spin * age);
+    paint('#89624b', -r, -2, r, -3, r * 0.5, 3, -r * 0.7, 2);
+    line('#ffda94', 1.5, -r, -2, r, -3);
+  });
+}
+
 function drawBile() {
   for (const b of bile) local(b.x, b.y, b.a, () => {
     glow(0, 0, 32, '#acff39aa');

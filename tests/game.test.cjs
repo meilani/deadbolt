@@ -632,12 +632,26 @@ scenario('Warden signals each slam twice before dealing damage', () => {
   draw();
   if (cues.join() !== 'slamGrowl,slamClank' || p.hp !== 5) throw Error('roll cue');
   for (let i = 0; i < 28; i++) slam(o, 0.01);
-  if (p.hp !== 5) throw Error('early hit');
+  if (p.hp !== 5 || slamFx || fx.some(f => f.impact)) throw Error('early impact');
+  const image = g.drawImage;
+  let offset;
+  g.drawImage = function (...args) {
+    offset ??= this.getTransform().f;
+    return image.apply(this, args);
+  };
   slam(o, 0.011);
   draw();
   if (labels.some(s => /slam/i.test(s)) || !labels.some(s => s.includes('THE WARDEN   48 / 48')))
     throw Error('unexpected slam text or missing boss health');
   if (p.hp !== 3 || cues.length !== 2 || !slamFx) throw Error('impact');
+  if (!fx.some(f => f.impact === 'dust') || !fx.some(f => f.impact === 'chip'))
+    throw Error('missing impact particles');
+  if (offset !== (reducedMotion.matches ? 0 : 4) || !g.getTransform().isIdentity)
+    throw Error('impact camera');
+  for (let i = 0; i < 70; i++) step(0.01);
+  offset = undefined;
+  draw();
+  if (offset || slamFx || fx.some(f => f.impact)) throw Error('impact did not settle');
   o.cool = 0;
   slam(o, 0.01);
   if (cues[2] !== 'slamGrowl') throw Error('next slam');

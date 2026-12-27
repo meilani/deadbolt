@@ -52,7 +52,7 @@ function slam(o, dt) {
       o.cool = 2.8;
       slamFx = 0.32;
       beep(128, 0.46, 'square', 22);
-      burst(o, gold);
+      slamImpact(o);
       if (clear(o, p) && dist(o, p) <= slamRadius) hurt(2);
     }
     return true;

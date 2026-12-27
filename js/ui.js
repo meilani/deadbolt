@@ -285,6 +285,12 @@ function draw() {
     box(0, 0, 960, 580, ink);
     g.translate(7 * strength * Math.sin(93 * t), 9 * strength * Math.cos(69 * t));
   }
+  if (phase === 'fight' && slamFx > 0.08 && !reducedMotion.matches) {
+    const t = 0.32 - slamFx;
+    const strength = (1 - t / 0.24) ** 2;
+    box(0, 0, 960, 580, ink);
+    g.translate(2 * strength * Math.sin(98 * t), 4 * strength * Math.cos(78 * t));
+  }
   g.drawImage(haunt(night), 0, 0);
   g.scale(1 / scale, 1 / scale);
   atmosphere();
@@ -309,7 +315,8 @@ function draw() {
     }
   }
   for (let f of fx) {
-    if (f.len)
+    if (f.impact) drawImpactParticle(f);
+    else if (f.len)
       local(f.x, f.y, f.spin * f.t, () => {
         g.globalAlpha = Math.min(1, f.t * 6);
         paint(f.col, -f.len, -2, f.len, -1, f.len * 0.3, 3, -f.len * 0.6, 2);
