@@ -165,6 +165,36 @@ function wardenCoil(age, power, side) {
   line('#81dfff', 0.6, -4, 26, -5, 31, -3 + bend, 34);
 }
 
+// Local coil coordinates keep sparks on the contacts as the Warden straightens.
+function restartSparks(left, power, side) {
+  const still = reducedMotion.matches;
+  const progress = 1 - left / stunWarning;
+  const heat = still ? 0.65 : (0.38 + 0.62 * progress) * (0.65 + 0.35 * power);
+  for (const x of [-10, 3]) glow(x, 24, 6 + 11 * heat, '#ffb527da');
+  if (still) return;
+
+  // Staggered bursts use the stun clock so pause freezes every spark in place.
+  const count = 4 + Math.floor(12 * progress ** 2);
+  for (let i = 0; i < count; i++) {
+    const cycle = progress * 4 + i * 0.618;
+    const age = cycle % 1;
+    const a = Math.sin(i * 4.7 + side + Math.floor(cycle) * 2.4) * 1.16;
+    const x = i % 2 ? 3 : -10;
+    const reach = (9 + 24 * heat) * (0.6 + 0.1 * (i % 5));
+    const d = reach * age;
+    const tail = Math.max(0, d - 3 - 5 * heat);
+    const dx = Math.sin(a), dy = Math.cos(a);
+    const tipX = x + dx * d, tipY = 24 + dy * d;
+    const streak = [x + dx * tail, 24 + dy * tail, tipX, tipY];
+    g.save();
+    g.globalAlpha *= Math.min(1, (1 - age) * 3);
+    line('#ff9b2780', 2.2, ...streak);
+    line(i % 3 ? '#fff2aa' : '#b2faff', 0.95, ...streak);
+    dot(tipX, tipY, 0.9, '#fffcee');
+    g.restore();
+  }
+}
+
 function wardenRunePower(o) {
   if (!o.king || o.fallen) return 0;
   if (!stunnedWarden(o)) return runePulse(o.heartbeat || 0);
@@ -249,6 +279,7 @@ function heavy(o) {
       line('#0f0c13', 1.3, -8, 11, -7, 17, 0, 19, 5, 16);
       line(rim, 1, -6, 12, 0, 14, 5, 13);
       if (k) wardenCoil(age, stunned ? 0 : rush ? 1.4 : power, s);
+      if (stunned && o.stun <= stunWarning) restartSparks(o.stun, power, s);
       if (brace && rush.windup <= rushCue) {
         glow(-4, 28, 18, '#42dfffff');
         line('#ecffff', 2, -10, 23, -6, 31, -2, 27, 3, 33, 8, 25);

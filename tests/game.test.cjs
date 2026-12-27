@@ -1357,3 +1357,31 @@ scenario('coil restart sounds once at the rune warning and respects effects mute
   if (boss.restartCue || calls !== 2) throw Error('muted restart');
   play = original;
 });
+
+scenario('restart sparks build on both coils only during the recovery warning', () => {
+  reset();
+  const o = { king: true, hp: 18, maxHp: 54, x: p.x, y: p.y, a: 0 };
+  const original = restartSparks;
+  const sides = [];
+  restartSparks = (...args) => { sides.push(args[2]); original(...args); };
+  const count = stun => {
+    sides.length = 0;
+    let sparks = 0;
+    const drawDot = dot;
+    dot = (...args) => {
+      if (args[3] === '#fffcee') sparks++;
+      drawDot(...args);
+    };
+    heavy({ ...o, stun });
+    dot = drawDot;
+    return sparks;
+  };
+  if (count(0.61) || sides.length) throw Error('early sparks');
+  const first = count(0.59);
+  if (!first || sides.join() !== '-1,1') throw Error('missing coil');
+  if (count(0.04) <= first) throw Error('missing final burst');
+  if (count(0) || sides.length) throw Error('late sparks');
+  heavy({ ...o, stun: 0.2, fallen: true });
+  if (sides.length) throw Error('sparks after defeat');
+  restartSparks = original;
+});
