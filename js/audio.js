@@ -138,6 +138,15 @@ function makeSounds() {
     decay(t, 21) * (n - a + s(tau * (1160 * t - 2200 * t * t))) +
     0.55 * decay(Math.abs(t - 0.07), 55) * n
   );
+  // Two sputtering surges follow the gold flashes as the coils regain power.
+  sample('coilRestart', stunWarning, (t, u, n, a, b) => {
+    const phase = tau * (76 * t + 175 * t * u) + 0.24 * s(96 * t);
+    const surge = 0.5 + 0.5 * Math.cos(tau * 2 * u);
+    const spark = decay(t, 42) + decay(Math.abs(u - 0.5), 24);
+    const buzz = Math.tanh(1.6 * s(phase) + 0.6 * s(2.03 * phase) + 0.4 * b);
+    return Math.min(1, t * 90, (1 - u) * 14) *
+      ((0.22 + 0.56 * surge) * buzz + 0.26 * u * s(phase * 3) + spark * (n - a));
+  });
   // A low body impact, splitting timber and a short shower of clattering fragments.
   sample('wallCrash', 0.92, (t, u, n, a, b) => {
     const thud = s(tau * (49 * t + 3 * (1 - decay(t, 55))));
@@ -487,6 +496,7 @@ function soundStep(dt, moved) {
   }
 }
 function resetSound() {
+  boss?.restartCue?.stop();
   beat = 0;
   pulse = 0;
   outside = 1.25;

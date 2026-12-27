@@ -1329,3 +1329,31 @@ scenario('only a wall stun boosts damage and warns before recovery', () => {
   damage({ hp: 2, stun: 1, x: p.x, y: p.y }, 1);
   if (kills) throw Error('unexpected kill');
 });
+
+scenario('coil restart sounds once at the rune warning and respects effects mute', () => {
+  reset();
+  initSound();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  spawnEnemy(gates[0]);
+  Object.assign(boss, { hp: 20, stun: 0.615 });
+  const original = play;
+  let calls = 0;
+  play = (...args) => {
+    if (args[0] === 'coilRestart') calls++;
+    return original(...args);
+  };
+  wardenRush(boss, 0.01);
+  if (calls) throw Error('early power-up');
+  wardenRush(boss, 0.01);
+  if (boss.restartCue?.buffer !== bank.coilRestart || !boss.restartCue ||
+      Math.abs(bank.coilRestart.duration - stunWarning) > 0.001) throw Error('missing restart');
+  for (let i = 0; i < 60; i++) wardenRush(boss, 0.01);
+  if (calls !== 1) throw Error('repeated restart');
+  muted = true;
+  boss.stun = 0.61;
+  wardenRush(boss, 0.012);
+  if (boss.restartCue || calls !== 2) throw Error('muted restart');
+  play = original;
+});

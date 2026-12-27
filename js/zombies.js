@@ -78,7 +78,10 @@ function insideRushBounds(o) {
 function wardenRush(o, dt) {
   o.rushCooldown = Math.max(0, (o.rushCooldown || 0) - dt);
   if (o.stun > 0) {
-    o.stun = Math.max(0, o.stun - dt);
+    const before = o.stun;
+    o.stun = Math.max(0, before - dt);
+    if (before > stunWarning && o.stun <= stunWarning)
+      o.restartCue = play('coilRestart', 0.27, 1, stereo(o), 0, false, 0);
     return true;
   }
   if (!o.rush) {
