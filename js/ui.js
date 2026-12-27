@@ -123,10 +123,19 @@ function crest(x, y) {
       });
   });
 }
+const titleButtons = { x: 338, begin: 419, options: 470, width: 284, height: 42 };
+function titleHit(x, y) {
+  const b = titleButtons;
+  if (x < b.x || x > b.x + b.width) return null;
+  if (y >= b.begin && y <= b.begin + b.height) return 'begin';
+  if (y >= b.options && y <= b.options + b.height) return 'options';
+  return null;
+}
+
 function titleScreen() {
   let t = performance.now() * 0.001;
   box(0, 0, 960, 580, '#02050894');
-  trimFrame(194, 48, 572, 486);
+  trimFrame(194, 38, 572, 520);
   crest(480, 119);
   serif('D E A D B O L T', 480, 212, 49, cream, 1);
   serif('LAST LIGHT', 480, 250, 15, '#de9f65', 6);
@@ -135,8 +144,10 @@ function titleScreen() {
   label(pad.active ? 'Left stick to move. Hold ' + pad.board + ' to barricade.' : 'Move with WASD. Hold E to barricade doors and windows.', 480, 346, 16, bone);
   label(pad.active ? 'Right stick to aim. Right trigger fires, left auto-attacks.' : 'Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
   label(pad.active ? 'Press ' + pad.roll + ' to roll in combat.' : 'Roll unlocks in combat. Press Shift when READY.', 480, 396, 16, bone);
-  gothicButton(338, 431, 284, 46, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
-  serif(pad.active ? 'Y / △    OPTIONS' : 'Xbox / PlayStation   •   Press any controller button', 480, 505, 12, gold, 2);
+  const b = titleButtons;
+  gothicButton(b.x, b.begin, b.width, b.height, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
+  gothicButton(b.x, b.options, b.width, b.height, (pad.active ? 'Y / △' : 'O') + '   /   OPTIONS');
+  if (!pad.active) serif('Xbox / PlayStation   •   Press any controller button', 480, 534, 12, gold, 2);
   for (let j of [-1, 1]) {
     let u = 480 + 239 * j;
     for (let i = -1; i <= 1; i++) {

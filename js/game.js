@@ -91,7 +91,6 @@ function openSettings() {
   settings.showModal();
   selectSetting(0);
 }
-document.getElementById('options').onclick = openSettings;
 document.getElementById('cancel-settings').onclick = () => closeSettings();
 unlimited.onchange = syncContinueControls;
 fewer.onclick = () => countInput.stepDown();
@@ -111,8 +110,7 @@ preferences.onsubmit = event => {
 function closeSettings() {
   stopPreview();
   settings.close();
-  // The close event runs later. Release focus before Enter can reopen Options.
-  document.getElementById('options').blur();
+  c.focus({ preventScroll: true });
 }
 settings.oncancel = event => {
   event.preventDefault();

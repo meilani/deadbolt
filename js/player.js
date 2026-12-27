@@ -50,6 +50,7 @@ onkeydown = (e) => {
     else if (e.code === 'KeyQ') pauseChoice(2);
     return;
   }
+  if (phase === 'intro' && e.code === 'KeyO' && !e.repeat) return openSettings();
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
@@ -91,6 +92,12 @@ c.onmousemove = (e) => {
 c.onmousedown = (e) => {
   if (e.button) return;
   c.onmousemove(e);
+  if (phase === 'intro') {
+    const action = titleHit(mouse.x, mouse.y);
+    if (action === 'options') openSettings();
+    else if (action === 'begin') start();
+    return;
+  }
   if (paused) {
     if (pauseRow >= 0) pauseChoice(pauseRow);
     return;

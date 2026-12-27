@@ -76,7 +76,7 @@ for (const mode of ['disk', 'subdirectory', ...(process.env.PAGES_URL ? ['Pages'
         await page.keyboard.press('2');
         await page.keyboard.press('p');
         assert.equal(await page.evaluate(() => paused && p.slot === 1), true);
-        await page.locator('#options').click();
+        await page.keyboard.press('o');
         await page.locator('#music').click();
         await page.locator('#sound').click();
         await page.locator('#preferences button[type=submit]').click();
@@ -1025,7 +1025,7 @@ scenario('continues restore the boarding checkpoint and run out across nights', 
 
 test('options persist, apply on new runs and support unlimited and zero', () =>
   visit(process.env.PAGES_URL || hosted, async page => {
-    await page.locator('#options').click();
+    await page.keyboard.press('o');
     const field = page.locator('#continue-count');
     assert.equal(await field.inputValue(), '3');
     await field.fill('17');
@@ -1033,7 +1033,7 @@ test('options persist, apply on new runs and support unlimited and zero', () =>
     await page.locator('#preferences button[type=submit]').click();
     await page.reload();
     assert.equal(await page.evaluate(() => continueLimit), 18);
-    await page.locator('#options').click();
+    await page.keyboard.press('o');
     await page.locator('#unlimited').check();
     await page.locator('#preferences button[type=submit]').click();
     await page.keyboard.press('Enter');
@@ -1043,7 +1043,8 @@ test('options persist, apply on new runs and support unlimited and zero', () =>
       for (let i = 0; i < 8; i++) { hurt(5); start(); }
       if (continuesLeft !== Infinity) throw Error('spent unlimited');
     });
-    await page.locator('#options').click();
+    await page.keyboard.press('p');
+    await page.keyboard.press('o');
     await page.locator('#unlimited').uncheck();
     await field.fill('0');
     await page.locator('#preferences button[type=submit]').click();
@@ -1063,8 +1064,9 @@ test('options persist, apply on new runs and support unlimited and zero', () =>
 test('music and effects save independently, survive reload and respect cancel', () =>
   visit(process.env.PAGES_URL || hosted, async page => {
     const save = page.locator('#preferences button[type=submit]');
-    const options = page.locator('#options');
-    await options.click();
+    const canvas = await page.locator('canvas').boundingBox();
+    await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height * 491 / 580);
+    assert.equal(await page.evaluate(() => phase === 'intro' && settings.open), true);
     await page.locator('#music-volume').fill('40');
     await page.locator('#sound-volume').fill('65');
     await page.locator('#sound').click();
@@ -1078,7 +1080,8 @@ test('music and effects save independently, survive reload and respect cancel', 
       resetSound();
       if (Math.abs(scoreBus.gain.value - 0.336) > 0.001 || effectsBus.gain.value) throw Error('gain reset');
     });
-    await options.click();
+    await page.keyboard.press('p');
+    await page.keyboard.press('o');
     await page.locator('#music').click();
     await page.locator('#sound').click();
     await save.click();
@@ -1087,7 +1090,8 @@ test('music and effects save independently, survive reload and respect cancel', 
     await page.evaluate(() => {
       if (!play('heel', 0.1) || play('bow', 0.1, 1, 0, 0, true)) throw Error('music mute');
     });
-    await options.click();
+    await page.keyboard.press('p');
+    await page.keyboard.press('o');
     await page.locator('#sound-volume').fill('0');
     await page.locator('#cancel-settings').click();
     assert.equal(await page.evaluate(() => effectsVolume), 65);
@@ -1160,6 +1164,6 @@ test('pause menu preserves the run until a deliberate quit', () =>
     await click(324);
     assert.equal(await page.evaluate(() => phase === 'intro' && !paused && !cash &&
       !levels[2] && night === 1 && musicVolume === 42 && !preview), true);
-    await page.keyboard.press('Enter');
+    await click(440);
     assert.equal(await page.evaluate(() => phase), 'opening');
   }));
