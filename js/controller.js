@@ -78,7 +78,7 @@ function pollController() {
 
   if (settings.open) {
     document.getElementById('pad-settings').hidden = false;
-    if (pressed(1)) settings.close();
+    if (pressed(1)) closeSettings();
     else if (pressed(0)) preferences.requestSubmit();
     else if (pressed(2)) unlimited.click();
     else if (pressed(14)) fewer.click();

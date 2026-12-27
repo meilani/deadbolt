@@ -30,7 +30,7 @@ function openSettings() {
   settings.showModal();
 }
 document.getElementById('options').onclick = openSettings;
-document.getElementById('cancel-settings').onclick = () => settings.close();
+document.getElementById('cancel-settings').onclick = () => closeSettings();
 unlimited.onchange = syncContinueControls;
 fewer.onclick = () => countInput.stepDown();
 more.onclick = () => countInput.stepUp();
@@ -40,9 +40,17 @@ preferences.onsubmit = event => {
   try {
     localStorage.setItem(continueKey, unlimited.checked ? 'unlimited' : String(continueLimit));
   } catch { /* Still apply the preference for this session. */ }
-  settings.close();
+  closeSettings();
 };
-settings.onclose = () => document.getElementById('options').blur();
+function closeSettings() {
+  settings.close();
+  // The close event runs later. Release focus before Enter can reopen Options.
+  document.getElementById('options').blur();
+}
+settings.oncancel = event => {
+  event.preventDefault();
+  closeSettings();
+};
 
 function reset() {
   continuesLeft = continueLimit;
