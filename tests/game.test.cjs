@@ -397,14 +397,24 @@ scenario('Spitters warn, lock aim, respect cover and clear before the duel', () 
     if (z.some(o => o.spitter) !== (night === 4)) throw Error('first Spitter night');
   }
   night = 4;
+  initSound();
+  let warnings = 0;
+  const originalPlay = play;
+  play = (...args) => {
+    if (args[0] === 'spitGurgle') warnings++;
+    return originalPlay(...args);
+  };
   const enemy = z.find(o => o.spitter);
   z = [enemy];
   Object.assign(enemy, { x: p.x - 210, y: p.y, cool: 0 });
   moveZombies(0.01);
-  if (!enemy.windup || bile.length) throw Error('warning');
+  if (enemy.windup !== 0.85 || warnings !== 1 || bile.length) throw Error('warning');
   draw();
   p.y += 65;
-  for (let i = 0; i < 86; i++) moveZombies(0.01);
+  for (let i = 0; i < 80; i++) moveZombies(0.01);
+  draw();
+  if (bile.length || warnings !== 1) throw Error('early shot or repeated gurgle');
+  for (let i = 0; i < 6; i++) moveZombies(0.01);
   if (bile.length !== 1 || bile[0].a !== 0) throw Error('tracking after warning');
   draw();
   const advance = () => { for (let i = 0; i < 130; i++) moveBile(0.01); };

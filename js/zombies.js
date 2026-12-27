@@ -180,7 +180,7 @@ function spit(o, dt) {
   if (o.cool <= 0) {
     // Lock the shot before the warning so stepping aside always works.
     o.windup = spitWindup;
-    o.range = range;
+    play('spitGurgle', 0.21, 1, stereo(o), 0, false, 0.12);
     return true;
   }
   return o.cool < 1.8 && range < 245;

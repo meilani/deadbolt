@@ -77,22 +77,6 @@ function burst(o, col) {
 }
 
 function drawBile() {
-  for (const o of z) {
-    if (!o.windup) continue;
-    local(o.x, o.y, o.a, () => {
-      g.strokeStyle = '#d3ff63';
-      g.lineWidth = 2;
-      g.setLineDash([9, 7]);
-      g.beginPath();
-      g.moveTo(23, 0);
-      g.lineTo(o.range, 0);
-      g.stroke();
-      g.setLineDash([]);
-      g.beginPath();
-      g.arc(o.range, 0, 11 + 13 * o.windup / spitWindup, 0, tau);
-      g.stroke();
-    });
-  }
   for (const b of bile) local(b.x, b.y, b.a, () => {
     glow(0, 0, 32, '#acff39aa');
     poly('#97be2b', -33, 4, 0, -8, 1, 8, -18, 9, -10, 3);
@@ -121,6 +105,9 @@ function actor(o, enemy) {
     heavy(o);
     return;
   }
+  const windup = o.spitter && o.windup ? 1 - o.windup / spitWindup : 0;
+  const swell = Math.sin(Math.PI * windup * 0.78);
+  if (o.windup) step = 0;
   const rolling = !enemy && p.roll.left > 0;
   local(o.x, o.y, rolling ? p.roll.angle : o.a || 0, () => {
     if (rolling) {
@@ -137,6 +124,9 @@ function actor(o, enemy) {
     let skin = enemy ? '#a3a289' : '#cc9d72',
       cloth = enemy ? (o.runner ? '#994120' : '#584e44') : '#344e50';
     if (o.spitter) {
+      // Draw back, then snap forward just before the projectile leaves.
+      g.translate(-5 * swell + 8 * windup ** 9, 0);
+      g.scale(1 - 0.09 * swell, 1 + 0.13 * swell);
       skin = '#bec877';
       cloth = '#476224';
       glow(-5, 0, 43, '#a7ea4277');
@@ -223,14 +213,17 @@ function actor(o, enemy) {
         }
         if (o.spitter) {
           for (const side of [-1, 1]) {
-            dot(-7, side * 12, 7, '#203311');
-            dot(-7, side * 12, 5, '#92bc34');
-            dot(-9, side * 11, 2, '#edff98');
+            const size = 5 + 4 * swell;
+            const y = side * (12 + 2 * swell);
+            dot(-7, y, size + 2, '#203311');
+            dot(-7, y, size, '#92bc34');
+            dot(-9, y - side, 2 + swell, '#edff98');
           }
-          const r = o.windup ? 12 - 6 * o.windup / spitWindup : 5;
+          const r = 5 + 6 * windup;
+          if (windup) glow(12, 0, 28 * windup, '#dfff71bf');
           dot(12, 0, r + 2, '#2b160a');
           dot(12, 0, r, '#bafa38');
-          line('#dcff86', 3, 13, 2, 19, 5, 22, 3);
+          line('#dcff86', 3, 13, 2, 19, 5, 22 + 6 * windup, 3);
           return;
         }
         poly('#361316', 9, -4, 14, -4, 16, 2, 10, 5, 8, 0);

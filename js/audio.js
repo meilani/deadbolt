@@ -110,6 +110,17 @@ function makeSounds() {
   sample('slamClank', 0.26, (t, u, n) =>
     decay(t, 14) * (s(3920 * t) + 0.6 * s(6511 * t) + 0.45 * s(11207 * t) + n * decay(t, 80))
   );
+  // A low rasp with short rising bubbles as the throat fills.
+  sample('spitGurgle', 0.76, (t, u, n, a, b) => {
+    const throat = tau * (94 * t + 47 * t * t) + 0.8 * s(81 * t);
+    let wet = (0.55 + 0.35 * s(48 * t)) * (s(throat) + 0.65 * s(3 * throat) + a + b);
+    for (const start of [0.025, 0.16, 0.33, 0.47, 0.56, 0.63]) {
+      const d = t - start;
+      if (d > 0 && d < 0.12)
+        wet += 1.5 * s(tau * ((210 + start * 230) * d + 1450 * d * d)) * decay(d, 31);
+    }
+    return Math.min(1, t * 42, (1 - u) * 7) * wet;
+  });
   sample('heart', 0.35, (t, u, n, a, b) => decay(t, 16) * (s(402 * t) + 0.33 * s(611 * t) + b));
   sample(
     'wind',

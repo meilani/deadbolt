@@ -42,7 +42,7 @@ Weapons have three upgrades each. Buy up to four extra boards for a total of nin
 
 - **Brutes** in blue armor appear from night two. They shuffle slowly but have eight health points. Four bat swings, eight pistol shots or a close shotgun blast can bring one down.
 - **Runners** in orange join on night three. Keep moving or use the shotgun before they get close.
-- **Spitters** arrive on night four. Their green targeting line locks in place before they vomit. Sidestep, roll or take cover behind a partition. Each hit costs one health point. Spitters have four health points.
+- **Spitters** arrive on night four. They lock their aim, draw back and gurgle as their green throat sacs swell before they spit. Sidestep, roll or take cover behind a partition. Each hit costs one health point. Spitters have four health points.
 - **The Warden** enters through a distant unsealed entrance when the Night 5 countdown hits zero. A brief camera shake and an organ march announce the duel. The shake respects your system’s reduced motion setting. Remaining zombies disappear without awarding kills or cash. You face the Warden alone with your current health, ammo and upgrades. This crowned boss has 48 health points. A rising growl and raised fists warn of a slam. When the fists flash gold and the armor clangs, roll or get clear. Move outside the red circle or behind a wall before the slam lands, then attack while the Warden recovers. A slam costs two health points. The duel has no time limit. Defeat the Warden to win.
 
 | Night | Regular zombie speed | Spawn rate |
