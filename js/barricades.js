@@ -274,7 +274,7 @@ function entrance(q, col) {
 function boardEntrances(dt) {
   near = gates.find((q) => !q.done && dist(p, q) < 76 && clear(p, q));
   for (let q of gates) {
-    if (q === near && keys.KeyE && kits) build(q, dt);
+    if (q === near && (keys.KeyE || (pad.active && pad.buttons[2])) && kits) build(q, dt);
     else q.progress = 0;
   }
 }

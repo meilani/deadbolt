@@ -52,13 +52,13 @@ function combat(dt) {
   let w = p.weapons[p.slot],
     bat = p.slot === 1,
     shotgun = p.slot === 2;
-  let auto = keys.Space || (bat && p.tap > 0);
+  let auto = keys.Space || (pad.active && pad.buttons[6]) || (bat && p.tap > 0);
   p.tap = Math.max(0, p.tap - dt);
   if (bat && p.swing > 0) batHits();
   let visible = auto ? z.filter((o) => o.hp && clear(o, p)) : [];
   let target = visible.length ? visible.reduce((a, b) => (dist(a, p) < dist(b, p) ? a : b)) : null;
   if (target) p.a = angle(p, target);
-  let attack = held || (bat ? auto : target && (!shotgun || dist(p, target) <= 275));
+  let attack = held || (pad.active && pad.buttons[7]) || (bat ? auto : target && (!shotgun || dist(p, target) <= 275));
   if (w.wait || p.lock > 0 || !attack) return;
   w.wait = w.delay;
   p.lock = 0.12;

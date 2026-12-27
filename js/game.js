@@ -105,6 +105,7 @@ function step(dt) {
   }
   if (time === 0 && !boss?.hp) {
     time = 0;
+    pad.row = 0;
     phase = night === nights.length ? 'win' : 'dawn';
     resetSound();
     held = false;
@@ -124,6 +125,7 @@ phase = 'intro';
 
 let last = performance.now();
 function tick(now) {
+  pollController();
   let dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   while (dt > 0 && active() && !paused) {

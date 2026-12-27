@@ -132,11 +132,11 @@ function titleScreen() {
   serif('LAST LIGHT', 480, 250, 15, '#de9f65', 6);
   rule(480, 277, 182);
   label('Survive five nights and defeat the Warden.', 480, 308, 19, cream);
-  label('Move with WASD. Hold E to barricade doors and windows.', 480, 346, 16, bone);
-  label('Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
-  label('Roll unlocks in combat. Press Shift when READY.', 480, 396, 16, bone);
-  gothicButton(338, 431, 284, 46, 'ENTER   /   BEGIN');
-  serif('I     •     THE CABIN', 480, 505, 12, gold, 2);
+  label(pad.active ? 'Left stick to move. Hold ' + pad.board + ' to barricade.' : 'Move with WASD. Hold E to barricade doors and windows.', 480, 346, 16, bone);
+  label(pad.active ? 'Right stick to aim. Right trigger fires, left auto-attacks.' : 'Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
+  label(pad.active ? 'Press ' + pad.roll + ' to roll in combat.' : 'Roll unlocks in combat. Press Shift when READY.', 480, 396, 16, bone);
+  gothicButton(338, 431, 284, 46, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
+  serif(pad.active ? 'I     •     THE CABIN' : 'Xbox / PlayStation   •   Press any controller button', 480, 505, 12, gold, 2);
   for (let j of [-1, 1]) {
     let u = 480 + 239 * j;
     for (let i = -1; i <= 1; i++) {
@@ -171,7 +171,7 @@ function displayHud(prep) {
       ? (Math.ceil(remaining * 10) / 10).toFixed(1) + 's' : 'READY';
     const color = remaining || paused ? gold : mint;
     box(194, 27, 142, 23, remaining || paused ? '#38241a' : '#17382e');
-    label('SHIFT ROLL  •  ' + status, 265, 39, 12, color);
+    label((pad.active ? pad.roll : 'SHIFT') + ' ROLL  •  ' + status, 265, 39, 12, color);
     box(194, 52, 142, 3, bronze);
     box(194, 52, 142 * (1 - remaining / rollCooldown()), 3, color);
   } else if (prep) {
@@ -280,7 +280,7 @@ function draw() {
         y = q.y < 300 * scale ? q.y + 116 : q.y - 116;
       box(x - 75, y - 15, 150, 32, ink);
       label(
-        q.progress ? 'BOARDING  ' + (q.progress < plankTime ? '1' : '2') + ' / 2' : 'HOLD E • BOARD',
+        q.progress ? 'BOARDING  ' + (q.progress < plankTime ? '1' : '2') + ' / 2' : 'HOLD ' + (pad.active ? pad.board : 'E') + ' • BOARD',
         x,
         y,
         15,
@@ -353,7 +353,7 @@ function draw() {
       intro
         ? 'Boards buy time. Watch for cracks and splintering wood.'
         : paused
-          ? 'Move with WASD. Hold E to board an entrance.'
+          ? (pad.active ? 'Left stick to move. Hold ' + pad.board + ' to board.' : 'Move with WASD. Hold E to board an entrance.')
           : win
             ? 'All five nights cleared. The sun is up.'
             : 'Night ' + night + '   •   ' + Math.floor(30 - time) + ' of 30 seconds survived',
@@ -364,12 +364,12 @@ function draw() {
     label(
       intro
         ? 'Move with WASD. Hold E near a window or door.'
-        : '1 Pistol   •   2 Baseball bat   •   3 Shotgun',
+        : pad.active ? 'Use the shoulder buttons to switch weapons.' : '1 Pistol   •   2 Baseball bat   •   3 Shotgun',
       480,
       340,
       15
     );
 
-    gothicButton(327, 371, 306, 44, paused ? 'CLICK TO RESUME' : 'ENTER  /  NEW RUN');
+    gothicButton(327, 371, 306, 44, pad.active ? pad.confirm + (paused ? ' / RESUME' : ' / NEW RUN') : paused ? 'CLICK TO RESUME' : 'ENTER  /  NEW RUN');
   }
 }

@@ -16,6 +16,7 @@ Check the current branch and working tree before editing. Preserve unrelated wor
 | --- | --- |
 | config.js | Shared state, difficulty, base loadout, gate and board constants |
 | game.js | Startup, reset, night transitions, simulation step and frame loop |
+| controller.js | Standard gamepad polling, controller prompts and shop navigation |
 | player.js | Input, movement, damage to the player and pause |
 | weapons.js | Weapon selection, combat, drawing weapons and projectile motion |
 | zombies.js | Spawns, movement, Warden attacks and heavy enemy art |

@@ -38,13 +38,14 @@ function shop() {
     16,
     mint
   );
-  label('Click a row or press 1–5 to buy', 480, 126, 15, cream);
+  label(pad.active ? 'D-pad up/down to select   •   ' + pad.confirm + ' to buy' : 'Click a row or press 1–5 to buy', 480, 126, 15, cream);
   for (let i = 0; i < items.length; i++) {
     let y = shopTop + i * 59,
       max = levels[i] === (i === 3 ? 4 : 3),
       ok = !max && cash >= price(i);
     box(170, y, 620, 52, hover === i ? '#47252a' : '#1e1a1b');
     box(170, y, 4, 52, ok ? gold : '#536168');
+    if (pad.active && hover === i) box(170, y, 620, 2, gold);
     label('' + (i + 1), 194, y + 26, 19, gold);
     label(items[i], 220, y + 19, 17, cream, 'left');
     for (let j = 0; j < (i === 3 ? 4 : 3); j++)
@@ -84,5 +85,5 @@ function shop() {
     cream
   );
 
-  gothicButton(318, 500, 324, 44, 'ENTER  /  PREP NIGHT ' + (night + 1));
+  gothicButton(318, 500, 324, 44, (pad.active ? pad.pause : 'ENTER') + '  /  PREP NIGHT ' + (night + 1));
 }

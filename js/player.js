@@ -4,16 +4,21 @@ function rollCooldown(tier = levels[4]) {
 }
 
 function movement() {
+  if (pad.active) return { dx: pad.dx, dy: pad.dy };
   return {
     dx: Number(!!(keys.KeyD || keys.ArrowRight)) - Number(!!(keys.KeyA || keys.ArrowLeft)),
     dy: Number(!!(keys.KeyS || keys.ArrowDown)) - Number(!!(keys.KeyW || keys.ArrowUp)),
   };
 }
 
+function aimAngle() {
+  return pad.active ? pad.aim : angle(p, { x: mouse.x * scale, y: mouse.y * scale });
+}
+
 function dodge() {
   if (phase !== 'fight' || paused || p.roll.cooldown > 0) return;
   const { dx, dy } = movement();
-  p.roll.angle = dx || dy ? Math.atan2(dy, dx) : angle(p, { x: mouse.x * scale, y: mouse.y * scale });
+  p.roll.angle = dx || dy ? Math.atan2(dy, dx) : aimAngle();
   p.roll.left = rollDuration;
   p.roll.cooldown = rollCooldown();
   p.roll.guard = rollDuration + 0.1;
@@ -33,6 +38,7 @@ function hurt(amount) {
 }
 
 onkeydown = (e) => {
+  useKeyboard();
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
@@ -58,6 +64,7 @@ onblur = () => {
   mix();
 };
 c.onmousemove = (e) => {
+  useKeyboard();
   let r = c.getBoundingClientRect();
   mouse = { x: ((e.clientX - r.left) * 960) / r.width, y: ((e.clientY - r.top) * 580) / r.height };
   hover = shopHit(mouse.x, mouse.y);
@@ -81,7 +88,7 @@ function movePlayer(dt) {
   roll.guard = Math.max(0, roll.guard - dt);
   roll.cooldown = Math.max(0, roll.cooldown - dt);
   let { dx, dy } = movement();
-  let speed = (208 * dt) / (Math.hypot(dx, dy) || 1);
+  let speed = (208 * dt) / Math.max(1, Math.hypot(dx, dy));
   const rolling = roll.left > 0;
   if (rolling) {
     // Ease out over 165 world units, using the same wall checks as walking.
@@ -98,5 +105,5 @@ function movePlayer(dt) {
   if (clear(p, { x: nx, y: p.y }, 16)) p.x = nx;
   if (clear(p, { x: p.x, y: ny }, 16)) p.y = ny;
   soundStep(dt, rolling ? 0 : Math.hypot(p.x - lastX, p.y - lastY));
-  p.a = angle(p, { x: mouse.x * scale, y: mouse.y * scale });
+  p.a = aimAngle();
 }

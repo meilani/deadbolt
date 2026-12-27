@@ -106,6 +106,7 @@ function actor(o, enemy) {
   let t = performance.now() / 1000;
   let walk =
     enemy ||
+    (pad.active && (pad.dx || pad.dy)) ||
     keys.KeyW ||
     keys.KeyA ||
     keys.KeyS ||

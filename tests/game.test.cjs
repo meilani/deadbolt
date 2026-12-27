@@ -452,3 +452,86 @@ scenario('roll prompts distinguish prep, ready, active and recharging', () => {
     if (!labels.some(value => String(value).includes(text))) throw Error(text);
   if (p.weapons[1].delay !== 0.64) throw Error('bat recovery');
 });
+
+for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) {
+  test(id + ' controls and disconnect', () =>
+    visit(process.env.PAGES_URL || hosted, async page => {
+      await page.bringToFront();
+      await page.evaluate(id => {
+        const device = {
+          id, index: 1, mapping: 'standard', connected: true, axes: [0, 0, 0, 0],
+          buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+        };
+        Object.defineProperty(navigator, 'getGamepads', { value: () => [null, device] });
+        function button(i, pressed) {
+          device.buttons[i].pressed = pressed;
+          pollController();
+        }
+        function tap(i) {
+          button(i, true);
+          button(i, false);
+        }
+        function advance(n) {
+          for (let i = 0; i < n; i++) step(0.01);
+        }
+        device.axes[0] = 0.13;
+        pollController();
+        if (pad.active) throw Error('stick drift');
+        device.axes[0] = 0;
+        tap(0);
+        if (phase !== 'prep' || pad.confirm !== (id.startsWith('Xbox') ? 'A' : '×'))
+          throw Error('controller start');
+        p.x = gates[0].x;
+        p.y = 140;
+        button(2, true);
+        advance(200);
+        button(2, false);
+        if (!gates[0].done) throw Error('boarding');
+        phase = 'fight';
+        spawn = 100;
+        device.axes = [0.6, 0, 0, 1];
+        pollController();
+        advance(10);
+        if (Math.abs(p.x - gates[0].x - 10.4) > 0.01 || p.a !== Math.PI / 2) throw Error('sticks');
+        button(7, true);
+        advance(1);
+        button(7, false);
+        if (bullets[0]?.vy !== 680) throw Error('manual fire');
+        tap(1);
+        if (!p.roll.left || p.roll.angle !== 0) throw Error('roll');
+        device.axes = [0, 0, 0, 0];
+        button(5, true);
+        pollController();
+        button(5, false);
+        if (p.slot !== 1) throw Error('shoulder repeat');
+        advance(30);
+        button(6, true);
+        advance(1);
+        button(6, false);
+        if (!p.swing) throw Error('auto bat');
+        tap(4);
+        tap(9);
+        if (!paused || p.slot !== 0) throw Error('pause');
+        tap(0);
+        if (paused) throw Error('resume');
+        time = 0;
+        advance(1);
+        cash = 200;
+        tap(12);
+        draw();
+        button(0, true);
+        pollController();
+        button(0, false);
+        if (cash !== 60 || levels[4] !== 1) throw Error('shop selection');
+        tap(13);
+        if (hover !== 0) throw Error('shop wrap');
+        tap(9);
+        if (phase !== 'prep' || night !== 2) throw Error('next night');
+        device.connected = false;
+        pollController();
+        if (!paused || pad.active || !controls.textContent.includes('WASD')) throw Error('disconnect');
+        onkeydown({ code: 'KeyP' });
+        if (paused) throw Error('keyboard fallback');
+      }, id);
+    }));
+}

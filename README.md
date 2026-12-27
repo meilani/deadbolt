@@ -68,6 +68,21 @@ Clone the repository or extract the whole ZIP, then open index.html in a desktop
 | Shift | Roll through zombies during combat. Watch for the green SHIFT ROLL • READY indicator. The countdown shows how long until the next roll. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Starts with a 2.5-second cooldown. |
 | P | Pause or resume |
 
+## Xbox and PlayStation controllers
+
+Connect a controller by USB or Bluetooth and press a button with the game tab in focus. Use a browser that exposes the standard gamepad layout. If audio stays silent, click the page or press Enter to enable browser audio. Keyboard and mouse controls remain available. Disconnecting the active controller pauses play.
+
+| Action | Xbox | PlayStation |
+| --- | --- | --- |
+| Start, resume, retry or buy | A | Cross |
+| Move / aim | Left / right stick | Left / right stick |
+| Hold to board | X | Square |
+| Attack / auto-attack | RT / LT | R2 / L2 |
+| Cycle weapons | LB / RB | L1 / R1 |
+| Roll during combat | B | Circle |
+| Pause or start next night from shop | Menu | Options |
+| Select shop item | D-pad up/down | D-pad up/down |
+
 ## Weapons
 
 - **1 Pistol** fires ten rounds per magazine. Use it for distant targets.
