@@ -620,17 +620,18 @@ function drawOpening() {
 }
 
 // Keep the completed night and purchases intact until the next map loads.
-const journeyDuration = 7;
+const journeyDuration = 9;
+const interiorCut = 3.8;
 let journeyTime = 0;
 const journeys = [
   ['The cabin radio crackled. “Evacuation moved to the clinic.”',
-   'I followed the ambulance tracks. A bell tolled in the hills.'],
-  ['The clinic was empty. Bloodied arrows pointed to the conservatory.',
-   'A nurse had scrawled, “The dead follow the Warden’s bell.”'],
-  ['Under the conservatory, I found a tunnel marked FOUNDRY.',
-   'A plaque named the bellmaker. He’d been the prison warden.'],
-  ['The ledger showed where he’d sent the bell. The manor.',
-   'Every toll brought more of them. I had to silence the Warden.'],
+   'No patients. Just a nurse’s warning and a way out.'],
+  ['Her arrow led me to the conservatory.',
+   'Behind the vines, I found the Warden’s private passage.'],
+  ['The tunnel led straight to the foundry.',
+   'The prison warden had cast a bell and sent it to the manor.'],
+  ['Every toll drew more dead. I had to silence that bell.',
+   'The bell rang again. This time, his eyes opened.'],
 ];
 
 function beginJourney() {
@@ -650,11 +651,13 @@ function advanceJourney(dt) {
   const before = journeyTime;
   journeyTime += dt;
   const crossed = at => before < at && journeyTime >= at;
-  if (crossed(3.45)) play('bell', 0.065 + night * 0.025, 0.57, 0.3, 0, true);
+  if (crossed(interiorCut)) play('timber', 0.13, 0.81);
+  if (crossed(5.1)) play('scrape', 0.12, night === 2 ? 0.8 : 1.38, 0.3);
+  if (crossed(6.6)) play('bell', 0.065 + night * 0.025, 0.57, 0.3, 0, true);
   if (crossed(0.65) && night === 1) play('scrape', 0.12, 0.64, -0.3);
   if (crossed(1.3) && night === 3) play('slamClank', 0.13, 0.64, 0.5);
-  for (let i = 0; i < 12; i++)
-    if (crossed(0.55 + i * 0.48)) play('heel', 0.085, i % 2 ? 1 : 0.86, i / 14 - 0.5);
+  for (let i = 0; i < 10; i++)
+    if (crossed(0.32 + i * 0.35)) play('heel', 0.085, i % 2 ? 1 : 0.86, i / 14 - 0.5);
   if (journeyTime >= journeyDuration) finishJourney();
 }
 
@@ -738,8 +741,7 @@ function journeyBuilding(t, lit) {
   glow(644, 351, 72, lit + '55');
 }
 
-function drawJourney() {
-  const t = journeyTime;
+function journeyExterior(t) {
   const motion = reducedMotion.matches ? 0 : t;
   const sky = g.createLinearGradient(0, 54, 0, 363);
   sky.addColorStop(0, '#090d1e');
@@ -770,16 +772,23 @@ function drawJourney() {
     const x = i * 10, y = 430 - x * 0.1 + Math.sin(i * 17) * (14 - x / 47);
     line('#b091744d', 2, x, y, x + 24, y - 3);
   }
-  const f = reducedMotion.matches ? 0.52 : easeReveal(t / journeyDuration);
+  const f = reducedMotion.matches ? 0.52 : easeReveal(t / interiorCut);
   roadsideFigure(76 + f * 568, 427 - f * 67, motion, false);
   box(0, 0, 960, 54, ink);
   journeyForeground(motion);
+}
+
+function drawJourney() {
+  const t = journeyTime;
+  if (t < interiorCut) journeyExterior(t);
+  else journeyInterior(t - interiorCut);
+  box(0, 0, 960, 54, ink);
   box(0, 440, 960, 140, ink);
   serif('NIGHT ' + (night + 1) + '   /   ' + estates[night], 480, 29, 16, gold, 3);
   rule(480, 514, 154);
   g.save();
-  g.globalAlpha = easeReveal(Math.abs(t - 3.5) / 0.2);
-  serif(journeys[night - 1][t < 3.5 ? 0 : 1], 480, 478, 20, cream, 0.3);
+  g.globalAlpha = easeReveal(Math.abs(t - interiorCut) / 0.2);
+  serif(journeys[night - 1][t < interiorCut ? 0 : 1], 480, 478, 20, cream, 0.3);
   g.restore();
   g.save();
   g.globalAlpha = 1 - easeReveal(t / 0.36) * easeReveal((journeyDuration - t) / 0.4);
@@ -838,4 +847,165 @@ function journeyForeground(t) {
       local(0, -183, Math.PI / 2, wardenCrown);
     });
   }
+}
+
+// The same shoulder-level camera connects the four discoveries.
+function journeyInterior(age) {
+  const motion = reducedMotion.matches ? 0 : age;
+  const search = reducedMotion.matches ? 1 : easeReveal(age / 1.55);
+  const revealClue = easeReveal((age - 1.25) / 0.85);
+  box(0, 0, 960, 580, ink);
+  if (night === 1) clinicWard(motion);
+  if (night === 2) hiddenPassage(reducedMotion.matches ? 1 : revealClue);
+  if (night === 3) castingLedger(revealClue);
+  if (night === 4) manorPortrait(age);
+
+  const aimX = 401 + 213 * search + 5 * Math.sin(motion * 2);
+  const aimY = 366 - 124 * search + 4 * Math.cos(motion * 3);
+  const shade = g.createRadialGradient(aimX, aimY, 102, aimX, aimY, 355);
+  shade.addColorStop(0, '#ffe6aa0b');
+  shade.addColorStop(0.38, '#100f2028');
+  shade.addColorStop(1, '#070816d9');
+  box(0, 54, 960, 386, shade);
+  const shoulder = reducedMotion.matches ? 0 : (search - 1) * 65;
+  local(shoulder, 0, 0, () => {
+    // Coat, scarf and flashlight seen from behind the survivor.
+    paint('#162631', 13, 449, 48, 347, 121, 307, 221, 302, 284, 339, 321, 450);
+    line('#446569', 4, 31, 418, 58, 353, 115, 324);
+    line('#426064', 3, 241, 333, 267, 348, 257, 398, 202, 411);
+    line('#0f1924', 3, 140, 347, 173, 361, 224, 352);
+    line('#8e6c46', 19, 89, 330, 180, 447);
+    line('#d3a060', 2, 81, 337, 168, 449);
+    paint('#986347', 143, 224, 214, 201, 237, 229, 251, 253, 240, 258, 237, 283, 215, 293, 215, 318, 140, 321);
+    paint('#17151f', 113, 290, 119, 263, 107, 237, 118, 201, 106, 203, 151, 174, 184, 179, 202, 169, 250, 202, 229, 222, 211, 225, 207, 260, 187, 247, 170, 280, 135, 304);
+    poly('#51352f', 210, 248, 219, 235, 236, 231, 231, 246, 217, 250);
+    line('#251923', 4, 214, 233, 233, 236);
+    line(ink, 3, 222, 241, 234, 240);
+    dot(231, 240, 1.7, '#ffd994');
+    line('#492a27', 2, 226, 270, 238, 269);
+    poly('#563c36', 211, 271, 225, 281, 237, 278, 236, 285, 216, 295, 196, 290);
+    oval(194, 259, 8, 11, '#84513c', -0.3);
+    line('#d49160', 2, 190, 253, 195, 251, 199, 257);
+    for (let j = 0; j < 4; j++) line('#3b2b30', 2, 125 + j * 11, 218, 155 + j * 9, 194, 187 + j * 5, 201);
+    line('#976958', 2, 151, 181, 189, 186, 201, 176, 244, 202);
+    line('#ffce83', 2, 235, 227, 251, 253, 241, 257);
+    paint('#762130', 87, 315, 133, 285, 199, 306, 228, 294, 244, 323, 182, 343, 124, 326, 68, 384);
+    line('#de5944', 3, 109, 305, 181, 326, 227, 304);
+    const a = Math.atan2(aimY - 322, aimX - shoulder - 322);
+    local(322, 322, a, () => {
+      poly('#ffedb216', 34, -12, 340, -143, 358, 120, 34, 12);
+      paint('#31464b', -117, 61, -53, 72, -22, -4, 4, 6, -19, 106, -80, 136);
+      panel(-39, -9, 74, 18, '#27212a', '#bb996b');
+      paint('#393842', 10, -8, 26, -17, 43, -17, 43, 17, 26, 17, 10, 8);
+      line('#fff8be', 5, 43, -13, 43, 13);
+      glow(45, 0, 47, '#ffd481cc');
+      for (let i = 0; i < 4; i++) oval(-26 + i * 8, 4 - i, 6, 13, '#ab7650', -0.25);
+    });
+  });
+}
+
+function clinicWard(t) {
+  for (let x = 0; x < 960; x += 60)
+    for (let y = 54; y < 440; y += 42) panel(x, y, 58, 40, '#39494a', '#64726c');
+  for (const x of [324, 846]) {
+    panel(x, 112, 91, 320, '#29373d', '#82908b');
+    for (let i = 0; i < 5; i++) box(x + 16, 133 + i * 9, 58, 4, ink);
+    panel(x + 14, 240, 12, 53, '#586262', '#a7a594');
+  }
+  local(615, 244, -0.046 + 0.013 * Math.sin(t * 3), () => {
+    panel(-149, -143, 298, 292, '#58372d', '#a67c51');
+    panel(-132, -127, 264, 258, '#d4bc8c', '#ffdfad');
+    panel(-43, -145, 86, 32, '#51494a', '#99928b');
+    box(-10, -102, 20, 48, '#8f2929');
+    box(-24, -88, 48, 20, '#8f2929');
+    for (let y = -37; y <= 119; y += 26) line('#ac966d', 1, -117, y, 118, y);
+    serif('THE DEAD FOLLOW', 0, -13, 19, '#422122', 1);
+    serif('THE WARDEN’S BELL', 0, 14, 18, '#422122', 1);
+    serif('CONSERVATORY', -20, 82, 16, '#7b2420', 0.5);
+    line('#872622', 4, 62, 82, 105, 82, 92, 72);
+    line('#872622', 4, 105, 82, 94, 93);
+    for (let i = 0; i < 9; i++) dot(-112 + i * 6, 85 + 26 * Math.sin(i * 27), 2 + i % 4, '#86211b99');
+  });
+}
+
+function hiddenPassage(open) {
+  box(0, 54, 960, 386, '#375757');
+  for (let x = 0; x < 960; x += 80) panel(x, 54, 7, 386, '#172827', '#667971');
+  panel(433, 88, 362, 355, '#4a3b32', '#92775b');
+  panel(459, 124, 310, 317, '#110f17', '#6e5650');
+  for (let i = 0; i < 6; i++) panel(535 - i * 15, 330 + i * 19, 160 + i * 30, 15, '#392d27', '#82634e');
+  panel(471, 162, 286, 134, '#262f2b', '#cbab67');
+  local(614, 203, Math.PI / 2, wardenCrown);
+  serif('FOUNDRY', 614, 231, 27, gold, 3);
+  serif('WARDEN ONLY', 614, 268, 15, cream, 2);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const x = 614 + side * (21 + i * 48 + open * 135);
+      line('#152820', 5, x, 54, x + 16, 260, x - 7, 437);
+      for (let j = 0; j < 9; j++) {
+        const bend = Math.sin(i * 43 + j * 23 + side);
+        const y = 74 + j * 43 + bend * 14, dx = j % 2 ? 1 : -1;
+        oval(x + dx * 14, y, 31 + bend * 7, 10 + bend * 3, j % 3 ? '#244632' : '#3b5737', dx * 0.7 + bend * 0.26);
+        line('#698147', 1, x - dx * 6, y - 16, x + dx * 34, y + 16);
+      }
+    }
+  }
+}
+
+function castingLedger(f) {
+  for (let y = 54; y < 440; y += 47) panel(0, y, 960, 44, '#532c27', '#9a5940');
+  local(608, 246, -0.055, () => {
+    panel(-240, -146, 480, 300, '#452121', '#be8e54');
+    for (const x of [-221, 3]) {
+      panel(x, -132, 218, 264, '#d1af78', '#f5d695');
+      for (let y = -70; y < 125; y += 23) line('#a68a61', 1, x + 9, y, x + 209, y);
+    }
+    serif('CASTING  •  05', -110, -96, 17, '#552520', 1);
+    local(-111, -50, 0, () => {
+      paint('#987044', -62, 112, -42, 84, -31, 18, -14, 6, 14, 6, 31, 18, 42, 84, 62, 112);
+      line('#482a25', 3, -56, 102, 56, 102);
+      local(0, 77, Math.PI / 2, wardenCrown);
+    });
+    serif('BRONZE  /  840 LB', -108, 99, 14, '#4b2d24');
+    serif('DELIVERY', 111, -96, 19, '#552520', 2);
+    serif('BELLMAKER', 111, -46, 13, '#70452f');
+    serif('Prison Warden', 111, -21, 19, '#371d19');
+    serif('DESTINATION', 111, 24, 13, '#70452f');
+    serif('THE MANOR', 111, 48, 20, '#6d1e18');
+    line('#8b2c1e', 3, 46, 60, 46 + 137 * f, 60);
+    dot(179, 100, 21, '#8c2a22');
+    diamond(179, 100, 12, gold);
+  });
+}
+
+function manorPortrait(age) {
+  box(0, 54, 960, 386, '#401925');
+  for (let x = 0; x < 960; x += 48) {
+    line('#261420', 4, x, 54, x, 440);
+    for (let y = 64; y < 440; y += 58) diamond(x + 24, y, 9, '#58242b');
+  }
+  panel(463, 69, 303, 356, '#684128', gold);
+  panel(477, 81, 275, 332, '#1a121e', '#bd8546');
+  for (const x of [480, 749]) for (const y of [86, 407]) diamond(x, y, 11, gold);
+  local(614, 239, 0, () => {
+    glow(0, -26, 134, '#962f26aa');
+    paint('#581a25', -123, 145, -114, 74, -51, 39, 51, 39, 114, 74, 123, 145);
+    for (const side of [-1, 1]) {
+      line(gold, 6, 0, 134, side * 95, 70);
+      for (let i = 0; i < 4; i++) dot(side * (37 + 11 * i), 82 - i * 8, 4, gold);
+    }
+    paint('#6c5852', -61, -61, -48, 29, -20, 73, 20, 73, 48, 29, 61, -61);
+    local(0, -26, Math.PI / 2, () => { g.scale(4, 4); wardenCrown(); });
+    paint('#251923', -45, 14, -17, 9, 0, 23, 17, 9, 45, 14, 21, 52, -21, 52);
+    for (let x = -18; x <= 18; x += 9) line('#ae8460', 2, x, 22, x, 44);
+    const eyes = easeReveal((age - 2.8) / 0.32);
+    for (const x of [-24, 24]) {
+      line(ink, 10, x - 13, -20, x + 13, -20);
+      if (eyes) {
+        glow(x, -20, 37 * eyes, '#ff3412');
+        dot(x, -20, 5 * eyes, '#ffde76');
+      }
+    }
+    serif('THE WARDEN', 0, 158, 15, gold, 2);
+  });
 }

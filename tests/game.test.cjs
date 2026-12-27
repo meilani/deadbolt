@@ -562,6 +562,7 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         if (hover !== 0) throw Error('shop wrap');
         tap(9);
         if (phase !== 'journey') throw Error('controller departure');
+        if (id.startsWith('Xbox')) advance(610);
         tap(0);
         if (phase !== 'prep' || night !== 2) throw Error('next night');
         night = 5;
@@ -777,6 +778,10 @@ scenario('roadside and cabin scenes freeze prep until the intro ends', () => {
 
 scenario('all four journeys preserve purchases and start with full prep time', () => {
   reset();
+  const clues = ['THE WARDEN’S BELL', 'WARDEN ONLY', 'Prison Warden', 'THE WARDEN'];
+  const shown = new Set();
+  const drawText = serif;
+  serif = (...args) => { shown.add(args[0]); drawText(...args); };
   for (let i = 1; i <= 4; i++) {
     phase = 'dawn';
     time = 0;
@@ -786,10 +791,12 @@ scenario('all four journeys preserve purchases and start with full prep time', (
     const balance = cash;
     onkeydown({ code: 'Enter' });
     if (night !== i || phase !== 'journey') throw Error('journey order');
-    for (let j = 0; j < 699; j++) {
+    for (let j = 0; j < 899; j++) {
       step(0.01);
-      if (j === 160 || j === 520) draw();
+      if ([160, 410, 520, 740].includes(j)) draw();
     }
+    if (!shown.has(clues[i - 1])) throw Error('missing interior clue ' + i);
+    shown.clear();
     if (phase !== 'journey' || time || !g.getTransform().isIdentity) throw Error('early prep');
     onkeydown({ code: 'KeyP' });
     onkeydown({ code: 'Enter' });
