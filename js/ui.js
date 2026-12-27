@@ -265,7 +265,7 @@ function bossBar() {
     !boss
       ? 'THE WARDEN ARRIVES IN ' + Math.ceil(time) + 's'
       : live
-        ? (boss.charge ? 'DODGE THE SLAM!' : 'THE WARDEN') + '   ' + boss.hp + ' / 48'
+        ? 'THE WARDEN   ' + boss.hp + ' / 48'
         : 'WARDEN DEFEATED',
     480,
     79,
@@ -316,7 +316,6 @@ function draw() {
       });
     else box(f.x, f.y, 4, 4, f.col);
   }
-  if (boss && boss.hp) ring(boss);
   drawBile();
   for (let o of z) actor(o, true);
   if (p.roll.left > 0 || p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);

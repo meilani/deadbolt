@@ -613,7 +613,14 @@ scenario('Warden signals each slam twice before dealing damage', () => {
     if (args[0].startsWith('slam')) cues.push(args[0]);
     return original(...args);
   };
-  const o = { king: true, x: p.x - 100, y: p.y, charge: 0, cool: 0, hp: 48 };
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  time = 0;
+  const labels = [];
+  const originalLabel = label;
+  label = (...args) => { labels.push(String(args[0])); originalLabel(...args); };
+  const o = { king: true, x: p.x - 100, y: p.y, charge: 0, cool: 0, hp: 48, maxHp: 48 };
   boss = o;
   z = [o];
   slam(o, 0.01);
@@ -628,6 +635,8 @@ scenario('Warden signals each slam twice before dealing damage', () => {
   if (p.hp !== 5) throw Error('early hit');
   slam(o, 0.011);
   draw();
+  if (labels.some(s => /slam/i.test(s)) || !labels.some(s => s.includes('THE WARDEN   48 / 48')))
+    throw Error('unexpected slam text or missing boss health');
   if (p.hp !== 3 || cues.length !== 2 || !slamFx) throw Error('impact');
   o.cool = 0;
   slam(o, 0.01);

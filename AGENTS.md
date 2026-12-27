@@ -31,7 +31,7 @@ Check the current branch and working tree before editing. Preserve unrelated wor
 The outer page styling lives in css/style.css.
 
 - Keep the game playable by opening index.html directly in a desktop browser. No build step or server is currently required. Prefer the existing browser APIs for small changes.
-- Preserve the overhead view, original gothic artwork and readable threats. Keep entrance states, enemy silhouettes, the Warden's warning ring and the player visible in dark rooms.
+- Preserve the overhead view, original gothic artwork and readable threats. Keep entrance states, enemy silhouettes, the Warden's raised fists and the player visible in dark rooms.
 - Keep the existing rules and balance unless the request changes them. A visual or audio change should leave hitboxes, timing and enemy selection intact. Use a separate random stream for new cosmetic effects.
 - Follow the state transitions in reset, prepareNight and step. Purchases persist across nights and reset on a new run. The Warden must die before the final victory.
 - For map changes, check layout, clear, chase and the scenery together. Keep mouse aiming, collisions and drawing in the correct coordinate space as maps grow.

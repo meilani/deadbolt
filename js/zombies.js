@@ -66,24 +66,6 @@ function slam(o, dt) {
   }
   return false;
 }
-function ring(o) {
-  if (!o.charge && !slamFx) return;
-  local(o.x, o.y, 0, () => {
-    let amount = o.charge ? 1 - o.charge / slamWindup : 1;
-    g.globalAlpha = o.charge ? 1 : slamFx / 0.32;
-    dot(0, 0, slamRadius, '#fd422136');
-    for (let r of [slamRadius, Math.max(0, amount * slamRadius)]) {
-      g.beginPath();
-      g.arc(0, 0, r, 0, tau);
-      g.strokeStyle = r === slamRadius ? red : gold;
-      g.lineWidth = 4;
-      g.stroke();
-    }
-    const y = o.y / scale > 430 ? -116 : 116;
-    box(-41, y - 15, 82, 30, '#210910db');
-    label('SLAM', 0, y, 22, cream);
-  });
-}
 function heavy(o) {
   let k = o.king,
     size = k ? 2.18 : 1.55;
