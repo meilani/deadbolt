@@ -69,6 +69,8 @@ for (const mode of ['disk', 'subdirectory', ...(process.env.PAGES_URL ? ['Pages'
       async (page) => {
         const title = await page.evaluate(() => c.toDataURL());
         await page.keyboard.press('Enter');
+        assert.equal(await page.evaluate(() => phase), 'opening');
+        await page.keyboard.press('Enter');
         await page.waitForFunction(() => phase === 'prep' && time < 15.99);
         assert.notEqual(await page.evaluate(() => c.toDataURL()), title);
         await page.keyboard.press('2');
@@ -500,6 +502,10 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         pollController();
         if (pad.active) throw Error('stick drift');
         device.axes[0] = 0;
+        button(0, true);
+        pollController();
+        if (phase !== 'opening') throw Error('held confirm skipped opening');
+        button(0, false);
         tap(0);
         if (phase !== 'prep' || pad.confirm !== (id.startsWith('Xbox') ? 'A' : '×'))
           throw Error('controller start');
@@ -728,4 +734,26 @@ scenario('final shot leads to a pausable sunrise and preserves results', () => {
     throw Error('ending results');
   onkeydown({ code: 'Enter' });
   if (phase !== 'prep' || endingTime || boss || kills || cash) throw Error('new run');
+});
+
+scenario('roadside opening freezes prep until the cabin door closes', () => {
+  start();
+  if (!inCutscene() || phase !== 'opening') throw Error('missing opening');
+  for (let i = 0; i < 1049; i++) {
+    step(0.01);
+    if (i % 100 === 0) draw();
+  }
+  if (time !== 16 || phase !== 'opening' || kits !== 5) throw Error('prep countdown started early');
+  onkeydown({ code: 'KeyP' });
+  onkeydown({ code: 'Enter' });
+  draw();
+  if (!paused || phase !== 'opening') throw Error('paused skip');
+  onkeydown({ code: 'KeyP' });
+  step(0.011);
+  if (phase !== 'prep' || night !== 1 || time !== 16 || z.length) throw Error('cabin start');
+  step(0.01);
+  if (time >= 16) throw Error('timer stalled');
+  hurt(5);
+  start();
+  if (phase !== 'prep' || time !== 16) throw Error('retry');
 });

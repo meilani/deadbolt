@@ -68,12 +68,15 @@ function start() {
     beep(260, 0.3, 'triangle', 520);
     return;
   }
+  const opening = phase === 'intro';
   initSound();
   reset();
-  beep(260, 0.3, 'triangle', 520);
+  if (opening) beginOpening();
+  else beep(260, 0.3, 'triangle', 520);
 }
 
 function step(dt) {
+  if (phase === 'opening') return advanceOpening(dt);
   if (phase === 'ending') return advanceEnding(dt);
   if (reveal) return advanceReveal(dt);
   for (let q of gates) if (q.broken) q.age += dt;

@@ -144,12 +144,13 @@ const endingDuration = 7;
 let endingTime = 0;
 
 function inCutscene() {
-  return phase === 'reveal' || phase === 'ending';
+  return phase === 'opening' || phase === 'reveal' || phase === 'ending';
 }
 
 function skipCutscene() {
   if (paused) return;
-  if (phase === 'ending') finishEnding();
+  if (phase === 'opening') finishOpening();
+  else if (phase === 'ending') finishEnding();
   else if (reveal) finishReveal();
 }
 
@@ -258,5 +259,171 @@ function endingOverlay() {
   serif('F I R S T   L I G H T', 480, 116, 36, cream, 2);
   rule(480, 151, 175);
   serif('THE WARDEN HAS FALLEN', 480, 181, 15, cream, 3);
+  g.restore();
+}
+
+// A roadside prologue. Only this clock advances until the cabin door closes.
+const openingDuration = 10.5;
+let openingTime = 0;
+
+function beginOpening() {
+  phase = 'opening';
+  openingTime = 0;
+  play('wind', 0.13, 0.58, 0, 0, true);
+  play('scrape', 0.23, 0.55, -0.6);
+}
+
+function finishOpening() {
+  resetSound();
+  phase = 'prep';
+  beep(260, 0.3, 'triangle', 520);
+}
+
+function advanceOpening(dt) {
+  const before = openingTime;
+  openingTime += dt;
+  const crossed = at => before < at && openingTime >= at;
+  for (let i = 0; i < 17; i++) {
+    if (crossed(1.55 + i * 0.37)) play('heel', 0.13, i % 2 ? 0.9 : 1, i / 16 - 0.5);
+  }
+  if (crossed(3.7)) play('moan0', 0.17, 0.84, -0.7);
+  if (crossed(7.86)) play('timber', 0.32, 0.78, 0.55);
+  if (crossed(9.16) || crossed(9.48)) play('timber', 0.22, 0.69, 0.55);
+  if (openingTime >= openingDuration) finishOpening();
+}
+
+function roadsideFigure(x, y, t, enemy) {
+  const step = Math.sin(t * (enemy ? 5 : 8.5));
+  const coat = enemy ? '#211a24' : '#305559';
+  local(x, y, enemy ? 0.21 : 0.1, () => {
+    g.scale(enemy ? 0.86 : 1, enemy ? 0.86 : 1);
+    g.translate(0, -2 * Math.abs(step));
+    for (const side of [-1, 1]) {
+      const stride = side * step * 11;
+      line('#0b0d14', 7, 0, -22, 4 + stride / 2, -12, stride, 0, stride + 4, 0);
+      line('#5b504a', 1, 1, -20, 5 + stride / 2, -12, stride + 2, -2);
+    }
+    paint(coat, -8, -41, 6, -42, 10, -20, -10, -18);
+    dot(1, -48, 8, pen);
+    dot(5, -48, 5, enemy ? '#776f5d' : '#b98d64');
+    poly('#19151b', -7, -45, -7, -54, 1, -58, 11, -53, 5, -50, 1, -43);
+    if (enemy) {
+      dot(8, -49, 1.5, red);
+      line('#57413b', 5, 1, -38, 13, -41, 24, -37 + step * 4);
+    } else {
+      line('#a02e2b', 5, -5, -42, 6, -42);
+      poly('#8e2929', -4, -43, -25, -39 + step * 3, -7, -38);
+      line('#172529', 7, -3, -36, 4, -28, 15, -33);
+      line('#a9794d', 2, -5, -37, 2, -27, 15, -31);
+      box(13, -37, 10, 5, pen);
+      poly('#ffe9a52e', 23, -36, 163, -44, 163, 14, 23, -32);
+      glow(23, -34, 17, '#ffd982');
+    }
+  });
+}
+
+function drawOpening() {
+  const t = openingTime;
+  const motion = reducedMotion.matches ? 0 : t;
+  const walk = easeReveal((t - 1.3) / 6.55);
+  const sky = g.createLinearGradient(0, 40, 0, 395);
+  sky.addColorStop(0, '#0a0d21');
+  sky.addColorStop(0.67, '#496177');
+  sky.addColorStop(1, '#ad7460');
+  box(0, 0, 960, 580, sky);
+  glow(347, 149, 152, '#c3dfec85');
+  dot(347, 149, 46, '#d6dfce');
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 277 + 6 * motion) % 1200 - 100, y = 94 + i * 11;
+    poly('#24304b77', x - 160, y, x + 20, y - 9, x + 168, y, x - 31, y + 3);
+  }
+  for (let layer = 0; layer < 3; layer++) {
+    const col = ['#354357', '#202c3b', '#101721'][layer];
+    for (let i = 0; i < 55; i++) {
+      const x = i * 19 + 9 * Math.sin(i * 39 + layer);
+      const y = 319 + layer * 29;
+      const height = 75 + 44 * Math.sin(i * 53 + layer * 67) + 0.00065 * (x - 400) ** 2;
+      box(x - 3, y - height, 6, height + 25, col);
+      for (let j = 0; j < 6; j++) {
+        const w = height * (0.066 + j * 0.029);
+        const top = y - height + j * height * 0.13;
+        poly(col, x - w, top + height * 0.34, x, top - 6, x + w, top + height * 0.32);
+      }
+    }
+  }
+  box(0, 366, 960, 180, '#0b101b');
+  poly('#302c32', 0, 394, 740, 348, 797, 356, 105, 474, 0, 465);
+  for (let i = 0; i < 100; i++) {
+    const x = (i * 127) % 720, y = 408 - x * 0.073 + 19 * Math.sin(i * 9);
+    line('#85767252', 1, x, y, x + 23, y - 2);
+  }
+  // Cabin and the light spilling through its open door.
+  box(627, 246, 254, 110, '#382429');
+  for (let y = 248; y < 356; y += 9) line('#191620', 3, 628, y, 880, y + 1);
+  box(815, 166, 26, 67, '#211924');
+  paint('#151722', 599, 255, 703, 159, 834, 177, 902, 257);
+  paint('#492d29', 612, 253, 703, 169, 792, 253);
+  for (let y = 186; y < 251; y += 10) line('#281b22', 3, 704 - (y - 171), y, 702 + y - 171, y);
+  line('#aa8565', 4, 606, 254, 703, 162, 801, 253);
+  for (const x of [657, 755, 831]) {
+    glow(x, 293, 60, '#ef7b2666');
+    panel(x - 15, 272, 31, 41, '#ffa74d', '#ffd48d');
+    line('#43282a', 4, x, 272, x, 313);
+    line('#43282a', 3, x - 15, 289, x + 15, 289);
+  }
+  const open = 1 - easeReveal((t - 7.67) / 0.19);
+  box(685, 276, 39, 81, '#1c151d');
+  box(688, 279, 33 * open, 76, '#ffd88a');
+  if (open) poly('#ffb24b52', 688, 355, 721, 355, 622, 392, 514, 390);
+  if (!open) {
+    const knock = reducedMotion.matches ? 0 : [9.16, 9.48].reduce((v, at) =>
+      t < at ? v : v + 4 * Math.exp(-12 * (t - at)) * Math.sin(52 * (t - at)), 0);
+    line('#b69063', 3, 715, 321, 703, 321 + knock);
+  }
+  dot(715, 321, 2, gold);
+  for (let i = 0; i < 3; i++) {
+    const x = -80 + t * 61 - i * 86;
+    roadsideFigure(x, 398 - x * 0.044 + i * 8, motion + i, true);
+  }
+  // The stranded pickup, with a leaking radiator and fading headlight.
+  paint('#572f32', 42, 354, 127, 350, 147, 309, 193, 309, 221, 352, 270, 355, 280, 393, 38, 393);
+  paint('#1a2630', 145, 349, 153, 316, 189, 316, 210, 349);
+  line('#80534a', 3, 171, 314, 171, 349);
+  line('#ce8d6c', 2, 40, 355, 130, 352, 149, 310, 193, 310, 222, 353, 269, 356);
+  line('#251825', 2, 135, 355, 136, 387, 199, 387, 197, 352);
+  line('#b28d70', 2, 144, 361, 155, 361);
+  line('#a26449', 2, 44, 364, 124, 364);
+  box(39, 360, 7, 14, '#c54937');
+  box(262, 365, 11, 6, '#eac798');
+  box(253, 384, 31, 6, '#736364');
+  for (const x of [87, 232]) {
+    dot(x, 393, 22, '#080910');
+    dot(x, 393, 13, '#494149');
+    dot(x, 393, 8, '#181820');
+  }
+  for (let i = 0; i < 7; i++) {
+    const u = (motion * 0.28 + i / 7) % 1;
+    glow(253 - u * 29, 351 - u * 76, 16 + 28 * u, '#a5acb233');
+  }
+  glow(270, 367, 8 + 60 * (1 - easeReveal(t / 2)), '#ffc076');
+  if (t < 7.79) roadsideFigure(307 + 397 * walk, 402 - 47 * walk, motion, false);
+  for (let i = 0; i < 150; i++) {
+    const y = (i * 97 + motion * 378) % 540;
+    const x = (i * 353 - motion * 86 + 960) % 960;
+    line('#b9d9f52b', 1, x, y, x - 3, y + 13);
+  }
+  box(0, 0, 960, 54, ink);
+  box(0, 438, 960, 142, ink);
+  const captions = [
+    'My truck died three miles short of the evacuation point.',
+    'I ran for the only light in the woods.',
+    'I locked the door. Something tried the handle.',
+  ];
+  const index = t < 3.5 ? 0 : t < 7.85 ? 1 : 2;
+  serif(captions[index], 480, 481, 21, cream, 0.5);
+  rule(480, 517, 160);
+  g.save();
+  g.globalAlpha = 1 - easeReveal(t / 0.48) * easeReveal((openingDuration - t) / 0.48);
+  box(0, 0, 960, 580, ink);
   g.restore();
 }
