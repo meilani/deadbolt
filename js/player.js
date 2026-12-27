@@ -114,6 +114,17 @@ function movePlayer(dt) {
     ny = Math.min(501 * scale, Math.max(132 * scale, p.y + dy * speed));
   if (clear(p, { x: nx, y: p.y }, 16)) p.x = nx;
   if (clear(p, { x: p.x, y: ny }, 16)) p.y = ny;
+  // Sample actual movement after wall checks. Simulation time freezes trails on pause.
+  const trail = p.trail;
+  if (!p.boosts.haste || reducedMotion.matches) trail.length = 0;
+  else {
+    for (const point of trail) point.life -= dt;
+    while (trail.length && trail[0].life <= 0) trail.shift();
+    if ((lastX !== p.x || lastY !== p.y) &&
+        (!trail.length || dist(p, trail[trail.length - 1]) >= 5)) {
+      trail.push({ x: lastX, y: lastY, life: 0.28 });
+    }
+  }
   soundStep(dt, rolling ? 0 : Math.hypot(p.x - lastX, p.y - lastY));
   p.a = aimAngle();
 }

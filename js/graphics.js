@@ -157,6 +157,53 @@ function drawBile() {
     dot(2, -2, 3, '#ffffce');
   });
 }
+function drawBoosts() {
+  const { haste, shield } = p.boosts;
+  const still = reducedMotion.matches;
+  if (haste) {
+    glow(p.x, p.y, 38, '#ffb42288');
+    if (!still) {
+      for (let i = 0; i < p.trail.length; i++) {
+        const a = p.trail[i], b = p.trail[i + 1] || p;
+        const fade = Math.min(a.life / 0.28, haste * 4);
+        local(a.x, a.y, angle(a, b), () => {
+          g.globalAlpha *= fade;
+          const length = dist(a, b);
+          for (const y of [-12, 0, 12]) {
+            line('#ff831c77', 8 * fade, 0, y, length, y);
+            line('#ffe784', 3 * fade, 0, y, length, y);
+          }
+        });
+      }
+    }
+  }
+  if (shield) local(p.x, p.y, 0, () => {
+    const r = 34 + (still ? 0 : 1.4 * Math.sin(shield * 9));
+    const glass = g.createRadialGradient(0, 0, 16, 0, 0, r + 12);
+    glass.addColorStop(0, '#25bfff10');
+    glass.addColorStop(0.57, '#309cfe55');
+    glass.addColorStop(0.62, '#68efffb0');
+    glass.addColorStop(1, '#27bfff00');
+    dot(0, 0, r + 12, glass);
+    for (let i = 0; i < 6; i++) {
+      g.rotate(tau / 6);
+      g.beginPath();
+      g.arc(0, 0, r, 0.07, tau / 6 - 0.07);
+      g.strokeStyle = '#b6faff';
+      g.lineWidth = 1.6;
+      g.stroke();
+      diamond(r, 0, 3, loot.shield.color);
+    }
+  });
+  if (p.healed) local(p.x, p.y - 45, 0, () => {
+    g.globalAlpha *= Math.min(1, p.healed * 3);
+    const y = still ? 0 : (p.healed - 1.2) * 13;
+    glow(0, y, 18, '#f13636bb');
+    line(loot.health.color, 4, -6, y, 6, y);
+    line(loot.health.color, 4, 0, y - 6, 0, y + 6);
+  });
+}
+
 function actor(o, enemy) {
   let t = performance.now() / 1000;
   let walk =
@@ -243,7 +290,15 @@ function actor(o, enemy) {
       }
       g.restore();
     }
-    if (!enemy && !rolling && !near?.progress) drawWeapon();
+    if (!enemy && !rolling && !near?.progress) {
+      g.save();
+      if (phase === 'fight' && p.boosts.power) {
+        g.shadowColor = loot.power.color;
+        g.shadowBlur = 9;
+      }
+      drawWeapon();
+      g.restore();
+    }
     local(0, 0, enemy ? step * 0.04 : 0, () => {
       if (enemy) {
         paint(

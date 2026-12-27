@@ -377,6 +377,7 @@ function draw() {
   if (phase === 'ending') fallingWarden();
   if (reveal) revealActors();
   else for (let o of z) actor(o, true);
+  if (phase === 'fight') drawBoosts();
   if (p.roll.left > 0 || p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);
   if (near && near.progress) local(near.x, near.y, near.a, () => barricade(near));
   for (let b of bullets)

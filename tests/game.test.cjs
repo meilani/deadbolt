@@ -895,3 +895,28 @@ scenario('pickup collection, combined attacks, protection and expiry', () => {
   prepareNight(0);
   if (pickups.length) throw Error('carried over loot');
 });
+
+scenario('boost effects follow movement, settle and clear between nights', () => {
+  reset();
+  phase = 'fight';
+  p.boosts = { haste: 8, shield: 3, power: 8 };
+  p.healed = 1;
+  keys.KeyD = true;
+  for (let i = 0; i < 15; i++) movePlayer(0.01);
+  if (!p.trail.length || p.trail.some(point => point.x >= p.x)) throw Error('motion trail');
+  const blur = g.shadowBlur, alpha = g.globalAlpha;
+  drawBoosts();
+  actor(p, false);
+  if (g.shadowBlur !== blur || g.globalAlpha !== alpha) throw Error('leaked effect');
+  keys.KeyD = false;
+  for (let i = 0; i < 30; i++) movePlayer(0.01);
+  if (p.trail.length) throw Error('stationary trail');
+  keys.KeyD = true;
+  dodge();
+  movePlayer(0.01);
+  drawBoosts();
+  actor(p, false);
+  if (!p.trail.length) throw Error('missing roll trail');
+  prepareNight(0);
+  if (p.trail.length || p.healed || Object.values(p.boosts).some(Boolean)) throw Error('stale visuals');
+});

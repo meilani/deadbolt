@@ -35,6 +35,7 @@ function prepareNight(slot) {
     hp: 5,
     boosts: { haste: 0, shield: 0, power: 0 },
     healed: 0,
+    trail: [],
     inv: 0,
     roll: { left: 0, guard: 0, cooldown: 0, angle: 0 },
     a: 0,
