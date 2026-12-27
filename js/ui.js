@@ -148,6 +148,59 @@ function titleScreen() {
     diamond(u, 495, 5, gold);
   }
 }
+function pickupIcon(type, x, y, size) {
+  const { color } = loot[type];
+  local(x, y, 0, () => {
+    g.scale(size, size);
+    diamond(0, 0, 19, pen);
+    diamond(0, 0, 17, color);
+    diamond(0, 0, 15, ink);
+    if (type === 'health') {
+      box(-8, -3, 16, 6, color);
+      box(-3, -8, 6, 16, color);
+    } else if (type === 'haste') {
+      for (const i of [-6, 1]) line(color, 3, i, -6, i + 5, 0, i, 6);
+    } else if (type === 'shield') {
+      poly(color, -7, -6, 0, -9, 7, -6, 6, 3, 0, 10, -6, 3);
+      line(ink, 2, 0, -5, 0, 5);
+    } else {
+      poly(color, -5, 2, 4, -9, 9, -9, 9, -4, -2, 5);
+      line(color, 3, -8, -1, 1, 8);
+      line(color, 3, -4, 4, -8, 8);
+    }
+  });
+}
+
+function drawPickups() {
+  for (const item of pickups) {
+    local(item.x, item.y, 0, () => {
+      g.globalAlpha *= Math.min(1, item.life);
+      glow(0, 0, 40, loot[item.type].color + '99');
+      const bob = reducedMotion.matches ? 0 : 2 * Math.sin(item.life * 4);
+      pickupIcon(item.type, 0, bob, 1.15);
+      box(-14, 25, 28, 3, ink);
+      box(-14, 25, 2.8 * item.life, 3, loot[item.type].color);
+    });
+  }
+}
+
+function boostHud() {
+  let y = 80;
+  for (const type in loot) {
+    const left = type === 'health' ? p.healed : p.boosts[type];
+    if (!left) continue;
+    const { color, name, duration } = loot[type];
+    box(10, y - 12, 159, 24, '#100d16ec');
+    pickupIcon(type, 23, y, 0.63);
+    label(name, 40, y, 12, color, 'left');
+    if (duration) {
+      label(Math.ceil(left) + 's', 160, y, 12, cream, 'right');
+      box(10, y + 10, 159 * left / duration, 2, color);
+    }
+    y += 27;
+  }
+}
+
 function displayHud(prep) {
   box(0, 0, 960, 65, ink);
   for (let i of [178, 351, 609, 778]) {
@@ -246,7 +299,7 @@ function weaponBar() {
           ? 'RECOVER'
           : 'SPACE';
     label(status, x + 300, 564, 14, selected ? cream : '#aba399', 'right');
-    if (w.wait) box(x, 576, 312 * (1 - w.wait / w.delay), 2, mint);
+    if (w.wait) box(x, 576, 312 * (1 - w.wait / (w.interval || w.delay)), 2, mint);
   }
 }
 
@@ -319,6 +372,7 @@ function draw() {
       });
     else box(f.x, f.y, 4, 4, f.col);
   }
+  if (phase === 'fight') drawPickups();
   drawBile();
   if (phase === 'ending') fallingWarden();
   if (reveal) revealActors();
@@ -346,6 +400,11 @@ function draw() {
   }
   if (active()) weaponBar();
   bossBar();
+  if (phase === 'fight') {
+    // Keep the timers clear of the player in the upper-left corner.
+    const offset = p.x < 215 * scale && p.y < 225 * scale ? 781 : 0;
+    local(offset, 0, 0, boostHud);
+  }
   if (phase === 'dawn') {
     shop();
     return;

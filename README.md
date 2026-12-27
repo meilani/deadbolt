@@ -4,6 +4,8 @@
 
 Press Begin to watch the roadside prologue. Skip it with Enter, Xbox A or PlayStation Cross. Inside the cabin, listen for approaching footsteps and look for spare boards. The boarding timer starts after the scene. Retries go straight to the cabin.
 
+Walk or roll over glowing drops to collect them. Each non-boss kill has a 12% chance to drop one of four equally likely items. The red cross heals one point and waits if health is full. Gold chevrons give 50% faster attacks for 8 seconds, the blue shield grants 3 seconds of invincibility, and the purple sword doubles damage for 8 seconds. Different boosts work together. Picking up the same boost refreshes its timer. Drops fade after 10 seconds and all effects reset between nights.
+
 Survive five nights of zombie attacks across five hand-drawn locations. On night one you have 16 seconds to barricade five of eight entrances. When time runs out, the Warden’s bell calls the dead. It grows louder each night as you approach the manor. Survive for 30 seconds. The first zombie through each exposed entrance breaks the glass or splinters the door.
 
 ![The cabin during a zombie attack](Cabin.png)

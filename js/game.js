@@ -33,6 +33,8 @@ function prepareNight(slot) {
     swing: 0,
     flash: 0,
     hp: 5,
+    boosts: { haste: 0, shield: 0, power: 0 },
+    healed: 0,
     inv: 0,
     roll: { left: 0, guard: 0, cooldown: 0, angle: 0 },
     a: 0,
@@ -41,6 +43,7 @@ function prepareNight(slot) {
   bullets = [];
   bile = [];
   fx = [];
+  pickups = [];
   time = prepTime;
   kits = limit;
   spawn = 0.4;
@@ -119,6 +122,7 @@ function step(dt) {
   }
   for (let q of gates) pound(q, dt);
   if (time > 0 && (spawn -= dt) <= 0) spawnEnemy();
+  updatePickups(dt);
   combat(dt);
   moveBullets(dt);
   if (boss && !boss.hp) return beginEnding();

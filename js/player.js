@@ -27,7 +27,7 @@ function dodge() {
 }
 
 function hurt(amount) {
-  if (p.inv > 0 || p.roll.guard > 0) return;
+  if (p.boosts.shield || p.inv > 0 || p.roll.guard > 0) return;
   p.inv = 1;
   beep(85, 0.36, 'square', 32);
   p.hp = Math.max(0, p.hp - amount);

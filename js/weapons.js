@@ -7,7 +7,39 @@ function selectWeapon(i) {
   p.lock = Math.max(0.12, p.lock);
   beep(280 + i * 90, 0.09, 'triangle', 130);
 }
+const loot = {
+  health: { name: '+1 HEALTH', color: '#ff746b' },
+  haste: { name: 'FAST ATTACK', color: '#ffda64', duration: 8 },
+  shield: { name: 'INVINCIBLE', color: '#73e4ff', duration: 3 },
+  power: { name: '2x DAMAGE', color: '#e89aff', duration: 8 },
+};
+let pickups = [];
+function dropPickup(o, roll = Math.random()) {
+  if (o.king || roll >= 0.12) return;
+  const type = Object.keys(loot)[Math.floor(roll / 0.03)];
+  pickups.push({ x: o.x, y: o.y, type, life: 10 });
+}
+
+function updatePickups(dt) {
+  for (const type in p.boosts) p.boosts[type] = Math.max(0, p.boosts[type] - dt);
+  p.healed = Math.max(0, p.healed - dt);
+  pickups = pickups.filter(item => {
+    if ((item.life -= dt) <= 0) return false;
+    if (dist(item, p) > 34 || !clear(item, p)) return true;
+    if (item.type === 'health') {
+      if (p.hp >= 5) return true;
+      p.hp++;
+      p.healed = 1.2;
+    } else {
+      p.boosts[item.type] = loot[item.type].duration;
+    }
+    beep(540, 0.14, 'triangle', 940);
+    return false;
+  });
+}
+
 function damage(o, n) {
+  if (o.hp <= 0) return;
   o.flash = 0.09;
   o.hp = Math.max(0, o.hp - n);
   if (!o.hp) {
@@ -16,6 +48,7 @@ function damage(o, n) {
     cash += reward;
     earned += reward;
     bloodSpray(o);
+    dropPickup(o);
   }
 }
 let batReach = 105,
@@ -31,7 +64,7 @@ function batHits() {
       Math.cos(angle(p, o) - p.swingAngle) >= -1e-9
     ) {
       p.struck?.add(o);
-      damage(o, 2);
+      damage(o, p.boosts.power ? 4 : 2);
       hit = true;
     }
   }
@@ -70,8 +103,9 @@ function combat(dt) {
   if (target) p.a = angle(p, target);
   let attack = held || (pad.active && pad.buttons[7]) || (bat ? auto : target && (!shotgun || dist(p, target) <= 275));
   if (w.wait || p.lock > 0 || !attack) return;
-  w.wait = w.delay;
-  p.lock = 0.12;
+  const speed = p.boosts.haste ? 1.5 : 1;
+  w.wait = w.interval = w.delay / speed;
+  p.lock = 0.12 / speed;
   if (bat) {
     p.struck = new Set();
     p.tap = 0;
@@ -93,6 +127,7 @@ function combat(dt) {
       y: p.y,
       vx: s * Math.cos(a),
       vy: s * Math.sin(a),
+      damage: p.boosts.power ? 2 : 1,
       life: shotgun ? 0.38 : 1.5,
     });
   }
@@ -180,7 +215,7 @@ function moveBullets(dt) {
     if (!clear(prev, b)) return false;
     let hit = z.find((o) => o.hp && dist(o, b) < (o.king ? 39 : o.brute ? 28 : 19) && clear(o, b));
     if (hit) {
-      damage(hit, 1);
+      damage(hit, b.damage || 1);
       return false;
     }
     return b.x > 60 * scale && b.x < 900 * scale && b.y > 90 * scale && b.y < 550 * scale;
