@@ -42,8 +42,8 @@ onkeydown = (e) => {
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
-  if (reveal && e.code !== 'KeyP') {
-    if (e.code === 'Enter') finishReveal();
+  if (inCutscene() && e.code !== 'KeyP') {
+    if (e.code === 'Enter') skipCutscene();
     return;
   }
   if (e.code === 'KeyR') reloadGun();
@@ -77,7 +77,7 @@ c.onmousemove = (e) => {
 c.onmousedown = (e) => {
   if (e.button) return;
   c.onmousemove(e);
-  if (reveal && !paused) return;
+  if (inCutscene() && !paused) return;
   if (phase === 'fight' && !paused && mouse.y >= 548) {
     if (Math.floor((mouse.x - 8) / 316) === p.slot) reloadGun();
     return;

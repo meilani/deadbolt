@@ -239,7 +239,10 @@ scenario('shop, five nights, separate Warden duel, victory, loss and reset', () 
         throw Error('duel carryover');
       damage(boss, 48);
       step(0.01);
-      if (phase !== 'win') throw Error('victory');
+      if (phase !== 'ending') throw Error('missing ending');
+      onkeydown({ code: 'Enter' });
+      if (phase !== 'win' || cash !== before.cash + 100 || kills !== before.kills + 1)
+        throw Error('victory');
     } else {
       time = 0.005;
       step(0.01);
@@ -557,6 +560,14 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(0);
         if (reveal || phase !== 'fight' || !boss || z.length !== 1 || p.slot !== 2)
           throw Error('skip cinematic');
+        damage(boss, 48);
+        advance(1);
+        if (phase !== 'ending') throw Error('missing controller ending');
+        if (id.startsWith('Xbox')) advance(410);
+        tap(0);
+        if (phase !== 'win') throw Error('skip ending');
+        tap(0);
+        if (phase !== 'prep' || night !== 1 || endingTime) throw Error('restart after ending');
         device.connected = false;
         pollController();
         if (!paused || pad.active || !controls.textContent.includes('WASD')) throw Error('disconnect');
@@ -684,4 +695,37 @@ scenario('Warden signals each slam twice before dealing damage', () => {
   o.cool = 0;
   slam(o, 0.01);
   if (cues[2] !== 'slamGrowl') throw Error('next slam');
+});
+
+scenario('final shot leads to a pausable sunrise and preserves results', () => {
+  reset();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  time = 0;
+  step(0.01);
+  finishReveal();
+  boss.hp = 1;
+  boss.x = p.x + 90;
+  boss.y = p.y;
+  boss.charge = 0.01;
+  bullets.push({ x: boss.x, y: boss.y, vx: 0, vy: 0, life: 1 });
+  step(0.01);
+  if (phase !== 'ending' || z.length || p.hp !== 5 || cash !== 100) throw Error('fatal shot');
+  onkeydown({ code: 'KeyP' });
+  onkeydown({ code: 'Enter' });
+  draw();
+  if (!paused || phase !== 'ending') throw Error('paused ending');
+  onkeydown({ code: 'KeyP' });
+  for (let i = 0; i < 699; i++) {
+    step(0.01);
+    if (i % 100 === 0) draw();
+  }
+  if (phase !== 'ending' || !g.getTransform().isIdentity) throw Error('ending duration');
+  step(0.011);
+  draw();
+  if (phase !== 'win' || kills !== 1 || cash !== 100 || earned !== 100 || p.hp !== 5)
+    throw Error('ending results');
+  onkeydown({ code: 'Enter' });
+  if (phase !== 'prep' || endingTime || boss || kills || cash) throw Error('new run');
 });

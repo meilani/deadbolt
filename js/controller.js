@@ -87,8 +87,8 @@ function pollController() {
   } else if (pressed(9) || (paused && pressed(0))) {
     paused = !paused;
     mix();
-  } else if (reveal) {
-    if (pressed(0)) finishReveal();
+  } else if (inCutscene()) {
+    if (pressed(0)) skipCutscene();
   } else if (!paused) {
     if (pressed(4)) selectWeapon((p.slot + 2) % 3);
     if (pressed(5)) selectWeapon((p.slot + 1) % 3);

@@ -271,6 +271,7 @@ function bossBar() {
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function draw() {
   g.save();
+  if (phase === 'ending') endingCamera();
   if (reveal) revealCamera();
   if (phase === 'fight' && slamFx > 0.08 && !reducedMotion.matches) {
     const t = 0.32 - slamFx;
@@ -311,6 +312,7 @@ function draw() {
     else box(f.x, f.y, 4, 4, f.col);
   }
   drawBile();
+  if (phase === 'ending') fallingWarden();
   if (reveal) revealActors();
   else for (let o of z) actor(o, true);
   if (p.roll.left > 0 || p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);
@@ -323,8 +325,10 @@ function draw() {
     });
   for (let q of gates) impact(q);
   g.restore();
-  if (reveal) {
-    revealOverlay();
+  if (inCutscene()) {
+    if (reveal) revealOverlay();
+    else endingOverlay();
+    skipPrompt();
     if (!paused) return;
   } else peril();
   if (phase !== 'intro') displayHud(prep);

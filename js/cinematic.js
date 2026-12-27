@@ -134,5 +134,129 @@ function revealOverlay() {
     serif('FINAL DUEL', 480, 498, 14, gold, 5);
   }
   g.restore();
+}
+
+function skipPrompt() {
   label(paused ? 'PAUSED' : (pad.active ? pad.confirm : 'ENTER') + '  /  SKIP', 928, 553, 15, cream, 'right');
+}
+
+const endingDuration = 7;
+let endingTime = 0;
+
+function inCutscene() {
+  return phase === 'reveal' || phase === 'ending';
+}
+
+function skipCutscene() {
+  if (paused) return;
+  if (phase === 'ending') finishEnding();
+  else if (reveal) finishReveal();
+}
+
+function beginEnding() {
+  phase = 'ending';
+  endingTime = 0;
+  resetSound();
+  held = false;
+  z = [];
+  bullets = [];
+  fx = [];
+  slamFx = 0;
+  boss.charge = 0;
+  play('moan2', 0.23, 0.83, stereo(boss));
+}
+
+function finishEnding() {
+  phase = 'win';
+  resetSound();
+  beep(330, 0.8, 'triangle', 990);
+}
+
+function advanceEnding(dt) {
+  const before = endingTime;
+  endingTime += dt;
+  const crossed = at => before < at && endingTime >= at;
+  if (crossed(0.85)) play('timber', 0.28, 0.48, stereo(boss));
+  if (crossed(1.15)) play('slamClank', 0.18, 0.88, stereo(boss));
+  if (crossed(1.65)) play('wind', 0.12, 1, 0, 0, true);
+  if (crossed(3.45)) play('bell', 0.1, 1, 0, 0, true);
+  if (endingTime >= endingDuration) finishEnding();
+}
+
+function endingCamera() {
+  box(0, 0, 960, 580, ink);
+  if (reducedMotion.matches) return;
+  const focus = easeReveal(endingTime / 1.35) * easeReveal((endingDuration - endingTime) / 1.2);
+  const x = boss.x / scale, y = boss.y / scale;
+  g.translate(x + (480 - x) * focus, y + (290 - y) * focus);
+  g.scale(1 + focus * 1.5, 1 + focus * 1.5);
+  g.translate(-x, -y);
+}
+
+function fallingWarden() {
+  const t = endingTime;
+  if (t > 3.3) return;
+  const fall = easeReveal(t / 0.85);
+  const travel = reducedMotion.matches ? 0 : easeReveal((t - 0.18) / 1.18);
+  const lift = 4 * travel * (1 - travel);
+  local(boss.x, boss.y, boss.a || 0, () => {
+    g.globalAlpha = 1 - easeReveal((t - 1.1) / 2);
+    local(-12 * fall, 0, -0.55 * fall, () => {
+      g.scale(1 + 0.14 * fall, 1 - 0.28 * fall);
+      heavy({ ...boss, x: 0, y: 0, a: 0, fallen: true, flash: 0 });
+    });
+    local(-78 * travel, 49 * travel - 40 * lift, travel * 4.3, () => {
+      g.scale(2.18 + lift, 2.18 + lift);
+      wardenCrown();
+    });
+  });
+}
+
+function endingOverlay() {
+  const t = endingTime;
+  const light = easeReveal((t - 2.1) / 2.5);
+  const fade = easeReveal((endingDuration - t) / 0.75);
+  g.save();
+  g.globalAlpha = fade * easeReveal(t / 0.5);
+  box(0, 0, 960, 54, ink);
+  box(0, 526, 960, 54, ink);
+  g.globalAlpha = fade * easeReveal((t - 1.5) / 1.25);
+  const sky = g.createLinearGradient(0, 54, 0, 420);
+  sky.addColorStop(0, '#111627');
+  sky.addColorStop(0.54, '#70434b');
+  sky.addColorStop(0.84, '#f39758');
+  sky.addColorStop(1, '#ffdf9f');
+  box(0, 54, 960, 472, sky);
+  const sun = reducedMotion.matches ? 281 : 403 - 122 * light;
+  glow(480, sun, 233, '#ffc465');
+  dot(480, sun, 61, '#ffe9b8');
+  for (let i = 0; i < 17; i++) {
+    const x = (i * 397 + (reducedMotion.matches ? 0 : t * 4)) % 1100 - 85;
+    const y = 142 + (i * 83) % 183;
+    poly('#ffd5a528', x - 112, y, x + 26, y - 4, x + 104, y, x, y + 2);
+  }
+  // Layered ridges and uneven pine silhouettes frame the sunrise.
+  for (let layer = 0; layer < 3; layer++) {
+    const color = ['#643842', '#342434', '#100f1a'][layer];
+    for (let i = -1; i < 83; i++) {
+      const x = i * 12;
+      const edge = Math.abs(x - 480) / 480;
+      const y = 375 + 54 * layer - edge * 119 + Math.sin(i / 6 + layer) * 17;
+      const noise = Math.sin(i * 73 + layer * 133) * 4231;
+      const h = (14 + (noise - Math.floor(noise)) * 48) * (0.42 + layer * edge);
+      const trunk = x + 5 + 4 * Math.sin(i * 131 + layer);
+      box(x, y, 13, 526 - y, color);
+      box(trunk - 1, y - h * 0.72, 2, h * 0.82, color);
+      for (let j = 0; j < 4; j++) {
+        const w = 1 + h * (0.08 + j * 0.05);
+        const top = y - h + j * h * 0.2;
+        poly(color, trunk - w, top + h * 0.46, trunk, top, trunk + w, top + h * 0.42);
+      }
+    }
+  }
+  g.globalAlpha *= easeReveal((t - 3.4) / 0.9);
+  serif('F I R S T   L I G H T', 480, 116, 36, cream, 2);
+  rule(480, 151, 175);
+  serif('THE WARDEN HAS FALLEN', 480, 181, 15, cream, 3);
+  g.restore();
 }

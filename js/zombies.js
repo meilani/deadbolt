@@ -64,10 +64,17 @@ function slam(o, dt) {
   }
   return false;
 }
+function wardenCrown() {
+  paint('#997646', -5, -12, -18, -17, -11, -6, -23, 0, -11, 6, -18, 17, -5, 12);
+  line(gold, 1, -8, -11, -8, 11);
+  line(gold, 1, -19, 0, -12, -3);
+  diamond(-10, 0, 3, '#a52043');
+}
+
 function heavy(o) {
   let k = o.king,
     size = k ? 2.18 : 1.55;
-  if (k) glow(o.x, o.y, 94, '#ff4d2966');
+  if (k && !o.fallen) glow(o.x, o.y, 94, '#ff4d2966');
   local(o.x, o.y, o.a || 0, () => {
     g.scale(size, size);
     let skin = o.flash > 0 ? cream : k ? '#918483' : '#8f978a',
@@ -79,7 +86,7 @@ function heavy(o) {
     const strike = charging ? Math.max(0, 1 - o.charge / 0.14) ** 2 : 0;
     const raised = lift * (2 - lift) * (1 - strike);
     const thrust = strike || (k ? slamFx / 0.32 : 0);
-    let stride = charging || thrust ? 0 : Math.sin(performance.now() * 0.005) * 3;
+    let stride = o.fallen || charging || thrust ? 0 : Math.sin(performance.now() * 0.005) * 3;
     oval(-2, 3, 23, 23, '#1a112388');
     for (let s of [-1, 1]) oval(-15 + stride * s, 10 * s, 10, 6, '#3c2930');
     g.translate(-4 * raised + 4 * thrust, 0);
@@ -117,10 +124,7 @@ function heavy(o) {
     }
     line('#35252b', 1, -5, 0, 8, 0);
     if (k) {
-      paint('#997646', -5, -12, -18, -17, -11, -6, -23, 0, -11, 6, -18, 17, -5, 12);
-      line(gold, 1, -8, -11, -8, 11);
-      line(gold, 1, -19, 0, -12, -3);
-      diamond(-10, 0, 3, '#a52043');
+      if (!o.fallen) wardenCrown();
     } else {
       paint('#627990', -4, -12, -10, -10, -14, 0, -10, 10, -4, 12);
       line(rim, 2, -7, -9, -10, 0, -7, 9);
@@ -128,7 +132,7 @@ function heavy(o) {
     for (let s of [-1, 1]) {
       oval(4, s * 6, 4, 4, pen);
       if (charging) glow(5, s * 6, 8 + 6 * lift, '#ff3718ee');
-      dot(5, s * 6, 2.3 + lift, charging ? '#fff8bf' : k ? gold : red);
+      if (!o.fallen) dot(5, s * 6, 2.3 + lift, charging ? '#fff8bf' : k ? gold : red);
       line(pen, 2, -1, s * 10, 3, s * 2);
     }
     paint('#171316', 8, -6, 14, -5, 16, 0, 14, 5, 8, 6);

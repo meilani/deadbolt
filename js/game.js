@@ -10,6 +10,7 @@ function prepareNight(slot) {
   resetSound();
   boss = null;
   reveal = null;
+  endingTime = 0;
   slamFx = 0;
   layout();
   earned = 0;
@@ -73,6 +74,7 @@ function start() {
 }
 
 function step(dt) {
+  if (phase === 'ending') return advanceEnding(dt);
   if (reveal) return advanceReveal(dt);
   for (let q of gates) if (q.broken) q.age += dt;
   slamFx = Math.max(0, slamFx - dt);
@@ -103,7 +105,8 @@ function step(dt) {
   if (time === 0 && !boss?.hp) {
     time = 0;
     pad.row = 0;
-    phase = night === nights.length ? 'win' : 'dawn';
+    if (night === nights.length) return beginEnding();
+    phase = 'dawn';
     resetSound();
     held = false;
     beep(330, 0.8, 'triangle', 990);
@@ -113,6 +116,7 @@ function step(dt) {
   if (time > 0 && (spawn -= dt) <= 0) spawnEnemy();
   combat(dt);
   moveBullets(dt);
+  if (boss && !boss.hp) return beginEnding();
   moveZombies(dt);
   if (p.hp) moveBile(dt);
 }
