@@ -157,10 +157,18 @@ function drawBile() {
     dot(2, -2, 3, '#ffffce');
   });
 }
+// Three soft dips in the final 1.5 seconds, driven by the paused game clock.
+function boostBrightness(left) {
+  if (reducedMotion.matches || left > 1.5) return 1;
+  return 0.66 + 0.34 * Math.cos(tau * 2 * left);
+}
+
 function drawBoosts() {
   const { haste, shield } = p.boosts;
   const still = reducedMotion.matches;
   if (haste) {
+    g.save();
+    g.globalAlpha *= boostBrightness(haste);
     glow(p.x, p.y, 38, '#ffb42288');
     if (!still) {
       for (let i = 0; i < p.trail.length; i++) {
@@ -176,8 +184,10 @@ function drawBoosts() {
         });
       }
     }
+    g.restore();
   }
   if (shield) local(p.x, p.y, 0, () => {
+    g.globalAlpha *= boostBrightness(shield);
     const r = 34 + (still ? 0 : 1.4 * Math.sin(shield * 9));
     const glass = g.createRadialGradient(0, 0, 16, 0, 0, r + 12);
     glass.addColorStop(0, '#25bfff10');
@@ -293,7 +303,8 @@ function actor(o, enemy) {
     if (!enemy && !rolling && !near?.progress) {
       g.save();
       if (phase === 'fight' && p.boosts.power) {
-        g.shadowColor = loot.power.color;
+        const alpha = Math.round(255 * boostBrightness(p.boosts.power));
+        g.shadowColor = loot.power.color + alpha.toString(16).padStart(2, '0');
         g.shadowBlur = 9;
       }
       drawWeapon();

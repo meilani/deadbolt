@@ -33,7 +33,7 @@ function updatePickups(dt) {
     } else {
       p.boosts[item.type] = loot[item.type].duration;
     }
-    beep(540, 0.14, 'triangle', 940);
+    play('pickup-' + item.type, 0.2);
     return false;
   });
 }

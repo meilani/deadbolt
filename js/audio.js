@@ -121,6 +121,24 @@ function makeSounds() {
     }
     return Math.min(1, t * 42, (1 - u) * 7) * wet;
   });
+  // Pickup cues have distinct envelopes so they read through combat noise.
+  sample('pickup-health', 0.45, (t, u, n, a, b) => {
+    const drop = t - 0.105;
+    return decay(t, 22) * (s(tau * t * (355 + 810 * t)) + b) +
+      (drop > 0 ? 0.8 * decay(drop, 12) * s(tau * drop * (695 + 240 * drop)) : 0);
+  });
+  sample('pickup-haste', 0.31, (t, u, n, a) =>
+    s(Math.PI * u) ** 2 * (a + 0.24 * s(tau * t * (220 + 1570 * t))) +
+    0.45 * decay(Math.abs(t - 0.19), 43) * (n - a)
+  );
+  sample('pickup-shield', 0.68, (t, u, n) =>
+    decay(t, 90) * n + decay(t, 6) *
+    (s(tau * 548 * t) + 0.6 * s(tau * 553 * t) + 0.35 * s(tau * 1430 * t))
+  );
+  sample('pickup-power', 0.4, (t, u, n, a, b) =>
+    decay(t, 11) * Math.tanh(2 * s(tau * (83 * t + 5 * (1 - decay(t, 32)))) + b * 4) +
+    decay(t, 38) * a
+  );
   sample('heart', 0.35, (t, u, n, a, b) => decay(t, 16) * (s(402 * t) + 0.33 * s(611 * t) + b));
   sample(
     'wind',

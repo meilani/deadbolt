@@ -920,3 +920,40 @@ scenario('boost effects follow movement, settle and clear between nights', () =>
   prepareNight(0);
   if (p.trail.length || p.healed || Object.values(p.boosts).some(Boolean)) throw Error('stale visuals');
 });
+
+scenario('pickups play distinct cues and only expiring boosts flicker', () => {
+  reset();
+  initSound();
+  phase = 'fight';
+  p.hp = 4;
+  const heard = [];
+  const original = play;
+  play = (...args) => {
+    const source = original(...args);
+    if (source) heard.push(source.buffer);
+    return source;
+  };
+  for (const roll of [0, 0.04, 0.07, 0.1]) dropPickup(p, roll);
+  updatePickups(0.01);
+  if (new Set(heard).size !== 4) throw Error('missing pickup cue');
+  for (const [i, type] of Object.keys(loot).entries()) {
+    const samples = heard[i].getChannelData(0);
+    if (heard[i] !== bank['pickup-' + type] || !samples.every(Number.isFinite) ||
+        !samples.some(v => Math.abs(v) > 0.5)) throw Error(type);
+  }
+  muted = true;
+  dropPickup(p, 0.04);
+  updatePickups(0.01);
+  muted = false;
+  paused = true;
+  play('pickup-power', 0.2);
+  paused = false;
+  play = original;
+  if (heard.length !== 4) throw Error('mute or pause');
+  if (boostBrightness(1.75) !== 1 || boostBrightness(1.25) > 0.4 ||
+      boostBrightness(1) !== 1 || boostBrightness(0.25) > 0.4) throw Error('warning timing');
+  for (const type in p.boosts) p.boosts[type] = 0.25;
+  drawBoosts();
+  actor(p, false);
+  if (g.globalAlpha !== 1) throw Error('flicker leaked');
+});
