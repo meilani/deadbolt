@@ -791,10 +791,11 @@ scenario('all four journeys preserve purchases and start with full prep time', (
     const balance = cash;
     onkeydown({ code: 'Enter' });
     if (night !== i || phase !== 'journey') throw Error('journey order');
-    for (let j = 0; j < 899; j++) {
+    for (let j = 0; j < 999; j++) {
       step(0.01);
       if ([160, 410, 520, 740].includes(j)) draw();
     }
+    if (!journeys[i - 1].every(line => shown.has(line))) throw Error('missing story caption');
     if (!shown.has(clues[i - 1])) throw Error('missing interior clue ' + i);
     shown.clear();
     if (phase !== 'journey' || time || !g.getTransform().isIdentity) throw Error('early prep');
