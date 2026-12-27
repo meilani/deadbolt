@@ -74,6 +74,7 @@ function start() {
 }
 
 function step(dt) {
+  if (boss?.hp && (phase === 'fight' || reveal)) advanceHeartbeat(boss, dt);
   if (phase === 'journey') return advanceJourney(dt);
   if (phase === 'opening') return advanceOpening(dt);
   if (phase === 'ending') return advanceEnding(dt);
@@ -85,6 +86,7 @@ function step(dt) {
   if (phase === 'prep') p.lock -= dt;
   movePlayer(dt);
   fx = fx.filter((f) => {
+    if (f.blood) return (f.t -= dt) > 0;
     f.x += dt * f.vx;
     f.y += dt * f.vy;
     return (f.t -= dt) > 0;

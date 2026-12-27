@@ -71,9 +71,36 @@ function oval(x, y, w, h, col, a = 0, l = 1.8) {
   g.stroke();
 }
 
-function burst(o, col) {
-  for (let i = 0; i < 10; i++)
-    fx.push({ x: o.x, y: o.y, vx: rand() * 180 - 90, vy: rand() * 180 - 90, t: 0.28, col });
+function bloodSpray(o) {
+  const direction = angle(p, o);
+  const size = o.brute ? 1.35 : 1;
+  const still = reducedMotion.matches;
+  // Fixed scatter varies with position without consuming gameplay randomness.
+  const seed = o.x * 0.31 + o.y * 0.17;
+  for (let i = 0; i < (still ? 9 : 26); i++) {
+    const scatter = Math.sin(seed + i * 2.4);
+    const a = direction + scatter * (i % 3 ? 0.88 : Math.PI);
+    const reach = size * (i < 5 ? i * 2 : 14 + (i * 37) % 54) * (still ? 0.52 : 1);
+    const life = 2.6 + (i % 7) * 0.14;
+    fx.push({
+      blood: true, x: o.x, y: o.y, a, reach, life, t: life,
+      radius: size * (i < 5 ? 5 + i : 1 + (i % 5) * 0.65),
+      col: ['#520e20', '#951426', '#6c0b1b', '#ba2030'][i % 4]
+    });
+  }
+}
+
+function drawBlood(f) {
+  const flight = reducedMotion.matches ? 1 : Math.min(1, (f.life - f.t) / 0.24);
+  const d = f.reach * flight * (2 - flight);
+  const r = f.radius;
+  local(f.x + d * Math.cos(f.a), f.y + d * Math.sin(f.a), f.a, () => {
+    g.globalAlpha *= Math.min(1, f.t) * (1 - 0.25 * flight);
+    g.scale(1.25 + (1 - flight) * f.reach / 14, 1);
+    dot(0, 0, r, f.col);
+    dot(-r * 0.8, 0, r * 0.58, f.col);
+    dot(r * 0.3, -r * 0.3, r * 0.27, '#ff706848');
+  });
 }
 
 function slamImpact(o) {

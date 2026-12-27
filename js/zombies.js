@@ -71,7 +71,37 @@ function wardenCrown() {
   diamond(-10, 0, 3, '#a52043');
 }
 
+// One clock drives the sound, inscriptions and discharge, even with audio muted.
+function advanceHeartbeat(o, dt) {
+  const before = o.heartbeat || 0;
+  o.heartbeat = before + dt;
+  for (const offset of [0.8, 0.98]) {
+    if (Math.floor(before - offset) < Math.floor(o.heartbeat - offset))
+      play('heart', offset === 0.8 ? 0.13 : 0.08, offset === 0.8 ? 0.94 : 1.18, stereo(o));
+  }
+}
+
+function wardenCoil(age, power, side) {
+  line('#281b24', 4, -14, 18, -9, 23, 3, 23);
+  line('#b46a37', 2, -14, 18, -9, 23, 3, 23);
+  for (const x of [-10, 3]) {
+    line(pen, 4, x, 19, x, 25);
+    line('#d69b58', 2, x, 19, x, 25);
+    dot(x, 23, 2.6, pen);
+    dot(x, 23, 1.7, gold);
+    if (power) glow(x, 23, 7 * power, '#63deffff');
+  }
+  if (power < 0.55 || reducedMotion.matches) return;
+  const bend = Math.sin(Math.floor(age * 24) * 7 + side) * 3;
+  const arc = [-10, 23, -8, 29 + bend, -4, 26, -2, 31 - bend, 3, 23];
+  line('#408dff88', 3, ...arc);
+  line('#c8faff', 1, ...arc);
+  line('#81dfff', 0.6, -4, 26, -5, 31, -3 + bend, 34);
+}
+
 function heavy(o) {
+  const age = o.heartbeat || 0;
+  const power = o.king && !o.fallen ? runePulse(age) : 0;
   let k = o.king,
     size = k ? 2.18 : 1.55;
   if (k && !o.fallen) glow(o.x, o.y, 94, '#ff4d2966');
@@ -108,13 +138,14 @@ function heavy(o) {
       line(metal, 3, x - 6, 10, x - 4, 20);
       for (let j of [-3, 0, 3]) line(pen, 1, x + 3, 15 + j, x + 7, 15 + j);
       if (charging && o.charge <= slamCue) line('#fff4ac', 2, x - 4, 10, x + 6, 11, x + 8, 16);
+      if (k) bindingRune(x - 1, 15, 0.38, power);
       g.restore();
       paint(metal, -17, 12, -7, 25, 4, 24, 10, 15, 3, 8);
       line(rim, 2, -13, 14, -6, 21, 4, 20);
       for (let u of [-8, -2, 4]) dot(u, 16, 1.2, rim);
       line('#0f0c13', 1.3, -8, 11, -7, 17, 0, 19, 5, 16);
       line(rim, 1, -6, 12, 0, 14, 5, 13);
-      if (k) for (let x of [-6, 1]) paint('#efd59a', x - 3, 21, x - 5, 30, x + 3, 22);
+      if (k) wardenCoil(age, power, s);
       g.restore();
     }
     paint(skin, -13, -7, -6, -13, 7, -12, 13, -8, 16, 0, 12, 9, 3, 12, -8, 11, -13, 5);
@@ -125,6 +156,7 @@ function heavy(o) {
     line('#35252b', 1, -5, 0, 8, 0);
     if (k) {
       if (!o.fallen) wardenCrown();
+      bindingRune(-3, 0, 0.45, power);
     } else {
       paint('#627990', -4, -12, -10, -10, -14, 0, -10, 10, -4, 12);
       line(rim, 2, -7, -9, -10, 0, -7, 9);

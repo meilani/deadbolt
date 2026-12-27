@@ -310,7 +310,8 @@ function draw() {
     }
   }
   for (let f of fx) {
-    if (f.impact) drawImpactParticle(f);
+    if (f.blood) drawBlood(f);
+    else if (f.impact) drawImpactParticle(f);
     else if (f.len)
       local(f.x, f.y, f.spin * f.t, () => {
         g.globalAlpha = Math.min(1, f.t * 6);

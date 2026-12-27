@@ -15,7 +15,7 @@ function damage(o, n) {
     let reward = o.king ? 100 : o.brute ? 25 : o.spitter ? 20 : o.runner ? 15 : 5;
     cash += reward;
     earned += reward;
-    burst(o, '#a7c16b');
+    bloodSpray(o);
   }
 }
 let batReach = 105,

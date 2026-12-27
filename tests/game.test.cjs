@@ -831,3 +831,28 @@ scenario('one louder bell at the end of each boarding countdown', () => {
     if (tolls.length !== i || (i > 1 && tolls[i - 1] <= tolls[i - 2])) throw Error('bell progression');
   }
 });
+
+scenario('Warden heartbeat drives runes and zombie blood dries away', () => {
+  reset();
+  phase = 'fight';
+  time = 20;
+  spawn = 10;
+  const sounds = [];
+  const original = play;
+  play = name => sounds.push(name);
+  const o = { king: true, hp: 48, x: p.x, y: p.y, heartbeat: 0.79 };
+  for (const dt of [0.02, 0.18]) {
+    advanceHeartbeat(o, dt);
+    if (runePulse(o.heartbeat) < 0.9) throw Error('missed pulse');
+    heavy(o);
+  }
+  play = original;
+  if (sounds.join() !== 'heart,heart') throw Error('heartbeat');
+  damage({ x: p.x + 40, y: p.y, hp: 1 }, 1);
+  if (!fx.length || !fx.every(f => f.blood)) throw Error('missing blood');
+  for (let i = 0; i < 40; i++) step(0.01);
+  if (!fx.length) throw Error('missing stain');
+  fx.forEach(drawBlood);
+  for (let i = 0; i < 330; i++) step(0.01);
+  if (fx.length) throw Error('stains did not fade');
+});
