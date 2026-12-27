@@ -9,6 +9,7 @@ function reset() {
 function prepareNight(slot) {
   resetSound();
   boss = null;
+  reveal = null;
   slamFx = 0;
   layout();
   earned = 0;
@@ -72,8 +73,8 @@ function start() {
 }
 
 function step(dt) {
+  if (reveal) return advanceReveal(dt);
   for (let q of gates) if (q.broken) q.age += dt;
-  if (boss?.arrival) boss.arrival = Math.max(0, boss.arrival - dt);
   slamFx = Math.max(0, slamFx - dt);
   time = Math.max(0, time - dt);
   p.inv -= dt;
@@ -97,11 +98,7 @@ function step(dt) {
     return;
   }
   if (time === 0 && night === nights.length && !boss) {
-    // End the horde without awarding kills or resetting the player's loadout.
-    z = [];
-    bile = [];
-    for (const q of gates) q.attacker = null;
-    spawnEnemy(true);
+    return beginReveal();
   }
   if (time === 0 && !boss?.hp) {
     time = 0;

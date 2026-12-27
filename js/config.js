@@ -73,6 +73,6 @@ const boardStrength = 6,
 const boardTime = 0.85,
   plankTime = boardTime / 2;
 
-const active = () => phase === 'prep' || phase === 'fight',
+const active = () => phase === 'prep' || phase === 'fight' || phase === 'reveal',
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);

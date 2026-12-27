@@ -227,6 +227,8 @@ scenario('shop, five nights, separate Warden duel, victory, loss and reset', () 
       p.weapons[0].rounds = 4;
       time = 0.001;
       step(0.01);
+      if (phase !== 'reveal' || boss) throw Error('missing cinematic');
+      onkeydown({ code: 'Enter' });
       if (phase !== 'fight' || time !== 0 || !boss?.king || boss.hp !== 48) throw Error('duel');
       const warden = boss;
       draw();
@@ -351,7 +353,7 @@ scenario('roll upgrades change recharge across nights and reset on restart', () 
   if (rollCooldown() !== 2.5) throw Error('restart');
 });
 
-scenario('Warden entrance shakes only the arena and switches music once', () => {
+scenario('Warden reveal freezes combat, starts music once and ends in a solo duel', () => {
   initSound();
   reset();
   night = 5;
@@ -366,23 +368,30 @@ scenario('Warden entrance shakes only the arena and switches music once', () => 
     return original(...args);
   };
   step(0.01);
-  if (!boss.arrival || scoreBus === oldBus || beat !== 1 || !notes.includes('organ'))
-    throw Error('missing entrance');
+  if (!reveal || boss || scoreBus === oldBus || beat) throw Error('missing quiet opening');
   const bus = scoreBus;
-  const image = g.drawImage;
-  let offset;
-  g.drawImage = function (...args) {
-    offset ??= this.getTransform().f;
-    return image.apply(this, args);
-  };
+  const frozen = JSON.stringify(p);
+  const advance = n => { for (let i = 0; i < n; i++) step(0.01); };
+  advance(300);
+  onkeydown({ code: 'KeyP' });
+  onkeydown({ code: 'Enter' });
+  if (!paused || !reveal) throw Error('skipped while paused');
+  onkeydown({ code: 'KeyP' });
   draw();
-  if ((!reducedMotion.matches && !offset) || (reducedMotion.matches && offset) || !g.getTransform().isIdentity)
-    throw Error('camera offset');
-  for (let i = 0; i < 85; i++) step(0.01);
-  if (boss.arrival || scoreBus !== bus || beat < 4) throw Error('entrance repeated or music stalled');
-  offset = undefined;
+  if (boss || beat) throw Error('early breach');
+  advance(25);
   draw();
-  if (offset !== 0) throw Error('camera did not settle');
+  const first = boss;
+  if (!first || z.length !== 1) throw Error('missing breach');
+  advance(200);
+  draw();
+  if (beat < 1 || !notes.includes('organ') || !g.getTransform().isIdentity) throw Error('title');
+  advance(174);
+  if (!reveal || JSON.stringify(p) !== frozen || first.hp !== 48) throw Error('combat during reveal');
+  step(0.011);
+  if (reveal || phase !== 'fight' || boss !== first || z.length !== 1 || scoreBus !== bus)
+    throw Error('duel transition');
+  draw();
   musicButton.click();
   if (!musicOff || !scoreBus.gain) throw Error('music toggle');
 });
@@ -443,7 +452,7 @@ scenario('Spitters warn, lock aim, respect cover and clear before the duel', () 
   bile = [shot()];
   time = 0.001;
   step(0.01);
-  if (!boss || bile.length) throw Error('leftover shot');
+  if (!reveal || bile.length) throw Error('leftover shot');
 });
 
 scenario('roll prompts distinguish prep, ready, active and recharging', () => {
@@ -539,6 +548,15 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         if (hover !== 0) throw Error('shop wrap');
         tap(9);
         if (phase !== 'prep' || night !== 2) throw Error('next night');
+        night = 5;
+        prepareNight(2);
+        phase = 'fight';
+        time = 0;
+        advance(1);
+        if (id.startsWith('Xbox')) advance(410);
+        tap(0);
+        if (reveal || phase !== 'fight' || !boss || z.length !== 1 || p.slot !== 2)
+          throw Error('skip cinematic');
         device.connected = false;
         pollController();
         if (!paused || pad.active || !controls.textContent.includes('WASD')) throw Error('disconnect');

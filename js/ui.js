@@ -271,13 +271,7 @@ function bossBar() {
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function draw() {
   g.save();
-  if (phase === 'fight' && boss?.arrival && !reducedMotion.matches) {
-    const t = arrivalDuration - boss.arrival;
-    const strength = (boss.arrival / arrivalDuration) ** 2;
-    // Fill the exposed edges and move only the world, never the HUD.
-    box(0, 0, 960, 580, ink);
-    g.translate(7 * strength * Math.sin(93 * t), 9 * strength * Math.cos(69 * t));
-  }
+  if (reveal) revealCamera();
   if (phase === 'fight' && slamFx > 0.08 && !reducedMotion.matches) {
     const t = 0.32 - slamFx;
     const strength = (1 - t / 0.24) ** 2;
@@ -317,7 +311,8 @@ function draw() {
     else box(f.x, f.y, 4, 4, f.col);
   }
   drawBile();
-  for (let o of z) actor(o, true);
+  if (reveal) revealActors();
+  else for (let o of z) actor(o, true);
   if (p.roll.left > 0 || p.inv <= 0 || Math.floor(p.inv * 12) % 2) actor(p, false);
   if (near && near.progress) local(near.x, near.y, near.a, () => barricade(near));
   for (let b of bullets)
@@ -328,7 +323,10 @@ function draw() {
     });
   for (let q of gates) impact(q);
   g.restore();
-  peril();
+  if (reveal) {
+    revealOverlay();
+    if (!paused) return;
+  } else peril();
   if (phase !== 'intro') displayHud(prep);
   if (phase === 'intro') {
     titleScreen();

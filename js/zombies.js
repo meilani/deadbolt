@@ -1,8 +1,7 @@
-const arrivalDuration = 0.78;
-function spawnEnemy(king = false) {
-  let open = gates.filter((q) => !q.done),
-    q = open[Math.floor(rand() * open.length)];
-  if (king) q = open.reduce((a, b) => (dist(a, p) > dist(b, p) ? a : b));
+function spawnEnemy(wardenGate = null) {
+  const king = !!wardenGate;
+  const open = gates.filter(q => !q.done);
+  const q = wardenGate || open[Math.floor(rand() * open.length)];
   waveCount++;
   let runner = !king && night >= 3 && waveCount % [0, 0, 0, 10, 7, 5][night] === 0;
   let brute = !king && !runner && night >= 2 && waveCount % [0, 0, 9, 8, 6, 4][night] === 0;
@@ -22,18 +21,17 @@ function spawnEnemy(king = false) {
   if (!king && !spitter && targets.length && busy < (night >= 3 ? 2 : 1) && (waveCount % 4 === 3 || brute)) {
     besiege(targets[Math.floor(rand() * targets.length)], o);
   } else {
+    if (king && q.broken) {
+      q.age = 0;
+      knock(q, true, true);
+    }
     breach(q);
     z.push(o);
   }
   if (king) {
-    o.arrival = arrivalDuration;
-    resetSound();
-    play('blast', 0.35, 0.48, stereo(o), 0, false, 0.8);
-    groan(o);
     boss = o;
     o.charge = 0;
     o.cool = 0;
-    if (audio && !muted) score();
   }
   // Preserve the lighter spawn rate in the latter part of the final wave.
   const spacing = night === nights.length && time <= 22 ? 1.8 : 1;
