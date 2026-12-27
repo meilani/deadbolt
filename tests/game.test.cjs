@@ -778,7 +778,7 @@ scenario('roadside and cabin scenes freeze prep until the intro ends', () => {
 
 scenario('all four journeys preserve purchases and start with full prep time', () => {
   reset();
-  const clues = ['THE WARDEN’S BELL', 'WARDEN ONLY', 'Prison Warden', 'THE WARDEN'];
+  const clues = ['RESPONSIVE   23:01', 'TRIAL 07   /   SELF', 'PULSE SOURCE', 'ORDER   /   01'];
   const shown = new Set();
   const drawText = serif;
   serif = (...args) => { shown.add(args[0]); drawText(...args); };

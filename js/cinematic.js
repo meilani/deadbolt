@@ -272,7 +272,9 @@ function bellTower(t) {
       line('#ffda8c', 2, -w, y - 3, 0, y + 4, w, y - 3);
     }
     local(0, 173, Math.PI / 2, () => { g.scale(2.6, 2.6); wardenCrown(); });
-    serif('NELL', 0, 188, 18, '#371d19', 3);
+    const power = 1 - split;
+    for (let i = -2; i <= 2; i++)
+      bindingRune(i * 31, 189, 0.72, power);
     oval(0, 265, 152, 20, '#301923');
     line('#ffc87e', 3, -145, 270, -98, 278, 0, 284, 98, 278, 145, 270);
     local(0, 259, -swing * 1.8, () => {
@@ -350,7 +352,7 @@ function endingOverlay() {
   g.globalAlpha *= easeReveal((t - 4.62) / 0.52);
   serif('F I R S T   L I G H T', 480, 116, 36, cream, 2);
   rule(480, 151, 175);
-  serif('AT LAST, THE DEAD COULD REST', 480, 181, 15, cream, 2);
+  serif('THE DEAD WERE FREE AT LAST', 480, 181, 15, cream, 2);
   g.restore();
 }
 
@@ -626,17 +628,17 @@ const interiorCut = 3.8;
 let journeyTime = 0;
 const journeys = [
   ['The cabin radio crackled. “Evacuation moved to the clinic.”',
-   'The fever ward was empty. One chart still hung by the door.',
-   'Nell, the prison warden’s daughter. She died at dusk.'],
-  ['The nurse’s arrow led me to Nell’s garden.',
-   'Her father used to ring a little bell to call her in at dusk.',
-   'I found it under the vines, beside a note in his hand.'],
-  ['The Warden’s private tunnel led to the foundry.',
-   'He’d melted down every brass grave marker in town.',
-   'Nell’s was the first name in the casting ledger.'],
-  ['I followed the sound of his bell to the manor.',
-   'He rang it to call one child home.',
-   'Every name in the brass answered.'],
+   'The Warden wired his electric chair to a circle of runes.',
+   'The men he executed stood up and saluted.'],
+  ['His last experiment was hidden in the conservatory.',
+   'He wanted immortality. He strapped himself into the chair.',
+   'He rose a voiceless giant. The corpses marched to his pulse.'],
+  ['I found his laboratory at the end of the tunnel.',
+   '“Why settle for a prison when I could command a city?”',
+   'He carved the runes into a bell tuned to his heartbeat.'],
+  ['I followed the tolling to the manor.',
+   'His orders were still pinned beneath the portrait.',
+   '“Empty the morgues. Bring me the living.”'],
 ];
 
 function beginJourney() {
@@ -658,6 +660,12 @@ function advanceJourney(dt) {
   const crossed = at => before < at && journeyTime >= at;
   if (crossed(interiorCut)) play('timber', 0.13, 0.81);
   if (crossed(5.1)) play('scrape', 0.12, night === 2 ? 0.8 : 1.38, 0.3);
+  if (night >= 3) {
+    for (const at of [5.6, 6.6, 7.6, 8.6]) {
+      if (crossed(at)) play('heart', 0.17, 0.94);
+      if (crossed(at + 0.18)) play('heart', 0.11, 1.18);
+    }
+  }
   if (crossed(6.6)) play('bell', 0.065 + night * 0.025, 0.57, 0.3, 0, true);
   if (crossed(0.65) && night === 1) play('scrape', 0.12, 0.64, -0.3);
   if (crossed(1.3) && night === 3) play('slamClank', 0.13, 0.64, 0.5);
@@ -871,9 +879,9 @@ function journeyInterior(age) {
   if (night === 1) clinicWard(motion);
   if (night === 2) {
     hiddenPassage(reducedMotion.matches ? 1 : revealClue);
-    gardenKeepsake(revealClue);
+    experimentLog(revealClue);
   }
-  if (night === 3) castingLedger(revealClue);
+  if (night === 3) castingLedger(revealClue, age);
   if (night === 4) manorPortrait(age);
 
   const aimX = 401 + 213 * search + 5 * Math.sin(motion * 2);
@@ -934,11 +942,13 @@ function clinicWard(t) {
     panel(-43, -145, 86, 32, '#51494a', '#99928b');
     box(-105, -98, 12, 36, '#8f2929');
     box(-117, -86, 36, 12, '#8f2929');
-    serif('NELL   /   AGE 8', 19, -90, 17, '#422122');
-    serif('FEVER WARD', 19, -63, 13, '#633f35', 2);
+    serif('PRISON CLINIC', 19, -90, 17, '#422122');
+    serif('TRIAL   /   06', 19, -63, 13, '#633f35', 2);
     for (let y = -37; y <= 119; y += 26) line('#ac966d', 1, -117, y, 118, y);
-    serif('THE DEAD FOLLOW', 0, -13, 19, '#422122', 1);
-    serif('THE WARDEN’S BELL', 0, 14, 18, '#422122', 1);
+    serif('EXECUTED   23:00', 0, -13, 18, '#422122');
+    serif('RESPONSIVE   23:01', 0, 14, 17, '#7b2420');
+    line('#683428', 2, -99, 44, -48, 44, -37, 37, -30, 48, -22, 27, -14, 56, -6, 44, 99, 44);
+    bindingRune(78, 44, 0.8, 0);
     serif('CONSERVATORY', -20, 82, 16, '#7b2420', 0.5);
     line('#872622', 4, 62, 82, 105, 82, 92, 72);
     line('#872622', 4, 105, 82, 94, 93);
@@ -970,24 +980,38 @@ function hiddenPassage(open) {
   }
 }
 
-function gardenKeepsake(open) {
-  local(612, 351, -0.045, () => {
-    g.globalAlpha = open;
-    paint('#d6be8f', -160, -47, 153, -45, 148, 37, 125, 43, -155, 40);
-    serif('“If I cast her name in brass,', 0, -17, 17, '#472420', 0.3);
-    serif('she’ll hear me again.”', 0, 12, 18, '#472420', 0.3);
-    local(-151, -11, -0.45, () => {
-      panel(-5, -43, 10, 38, '#633523', gold);
-      dot(0, -45, 8, gold);
-      dot(0, 34, 6, '#422722');
-      paint('#a76c39', -27, 30, -18, 16, -13, -6, 0, -13, 13, -6, 18, 16, 27, 30);
-      line('#ffe099', 3, -22, 25, 22, 25);
-      line('#ffce72', 2, -12, 10, -9, -3, 0, -7);
-    });
+// The same binding mark connects the prison trials, the bell and its maker.
+function bindingRune(x, y, size, power) {
+  local(x, y, 0, () => {
+    g.scale(size, size);
+    if (power > 0) glow(0, 0, 24 * power, '#ff5611db');
+    for (const side of [-1, 1]) {
+      const shape = [0, -14, side * 10, 1, 0, 9, 0, -6, side * 12, -12];
+      line('#391424', 5, ...shape);
+      if (power > 0.15) line('#ffe48a', 2 * power, ...shape);
+    }
+    line('#391424', 3, 0, 8, 0, 15);
   });
 }
 
-function castingLedger(f) {
+function experimentLog(open) {
+  local(612, 351, -0.045, () => {
+    g.globalAlpha = open;
+    paint('#d6be8f', -160, -47, 153, -45, 148, 37, 125, 43, -155, 40);
+    bindingRune(-118, -3, 1.8, 0);
+    serif('TRIAL 07   /   SELF', 20, -22, 16, '#472420', 1);
+    serif('“Death is a door.', 20, 0, 16, '#472420');
+    serif('I intend to keep the key.”', 20, 20, 16, '#472420');
+  });
+}
+
+function runePulse(age) {
+  if (reducedMotion.matches) return 1;
+  const cycle = (age + 0.2) % 1;
+  return 0.36 + 0.64 * Math.max(0, 1 - Math.min(cycle, Math.abs(cycle - 0.18)) / 0.16);
+}
+
+function castingLedger(f, age) {
   for (let y = 54; y < 440; y += 47) panel(0, y, 960, 44, '#532c27', '#9a5940');
   local(608, 246, -0.055, () => {
     panel(-240, -146, 480, 300, '#452121', '#be8e54');
@@ -995,22 +1019,25 @@ function castingLedger(f) {
       panel(x, -132, 218, 264, '#d1af78', '#f5d695');
       for (let y = -70; y < 125; y += 23) line('#a68a61', 1, x + 9, y, x + 209, y);
     }
-    serif('GRAVE BRASS', -110, -96, 17, '#552520', 1);
+    serif('RESONANCE', -110, -96, 17, '#552520', 1);
     local(-111, -50, 0, () => {
       paint('#987044', -62, 112, -42, 84, -31, 18, -14, 6, 14, 6, 31, 18, 42, 84, 62, 112);
       line('#482a25', 3, -56, 102, 56, 102);
       local(0, 77, Math.PI / 2, wardenCrown);
     });
-    serif('01   NELL', -108, 87, 17, '#6d1e18');
-    serif('02   ELLIS   •   03   ADA', -108, 111, 12, '#4b2d24');
-    serif('DELIVERY', 111, -96, 19, '#552520', 2);
-    serif('BELLMAKER', 111, -46, 13, '#70452f');
+    for (const y of [82, 105]) {
+      line('#782921', 2, -201, y, -171, y, -164, y - 5, -157, y + 3, -151, y - 13,
+        -144, y + 9, -138, y, -101, y, -94, y - 5, -87, y + 3, -81, y - 13, -74, y + 9, -68, y, -22, y);
+    }
+    for (let i = -1; i <= 1; i++) bindingRune(-111 + i * 24, 40, 0.55, f * runePulse(age));
+    serif('BELL DESIGN', 111, -96, 19, '#552520', 2);
+    serif('PULSE SOURCE', 111, -46, 13, '#70452f');
     serif('Prison Warden', 111, -21, 19, '#371d19');
     serif('DESTINATION', 111, 24, 13, '#70452f');
     serif('THE MANOR', 111, 48, 20, '#6d1e18');
     line('#8b2c1e', 3, 46, 60, 46 + 137 * f, 60);
     dot(179, 100, 21, '#8c2a22');
-    diamond(179, 100, 12, gold);
+    bindingRune(179, 100, 0.9, 0);
   });
 }
 
@@ -1035,6 +1062,7 @@ function manorPortrait(age) {
     paint('#251923', -45, 14, -17, 9, 0, 23, 17, 9, 45, 14, 21, 52, -21, 52);
     for (let x = -18; x <= 18; x += 9) line('#ae8460', 2, x, 22, x, 44);
     const eyes = easeReveal((age - 2.8) / 0.32);
+    bindingRune(0, 99, 1.08, eyes * runePulse(age));
     for (const x of [-24, 24]) {
       line(ink, 10, x - 13, -20, x + 13, -20);
       if (eyes) {
@@ -1042,6 +1070,12 @@ function manorPortrait(age) {
         dot(x, -20, 5 * eyes, '#ffde76');
       }
     }
-    serif('THE WARDEN', 0, 158, 15, gold, 2);
+    box(-86, 126, 172, 25, '#211321');
+    serif('THE WARDEN', 0, 139, 15, gold, 2);
+    local(0, 172, -0.048, () => {
+      paint('#d0af73', -94, -15, 93, -16, 90, 16, -92, 15);
+      serif('ORDER   /   01', 0, 1, 14, '#4e2020', 2);
+      dot(-80, -6, 4, '#8f291e');
+    });
   });
 }
