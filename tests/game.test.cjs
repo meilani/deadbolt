@@ -1429,10 +1429,27 @@ test('difficulty saves for new runs and leaves continues unchanged', () =>
   visit(process.env.PAGES_URL || hosted, async page => {
     const save = page.locator('#preferences button[type=submit]');
     const choose = mode => page.locator('.mode-buttons button[value="' + mode + '"]').click();
+    const titleMode = () => page.evaluate(() => {
+      const original = g.fillText;
+      let mode;
+      g.fillText = function (text, x, y) {
+        if (text.startsWith('DIFFICULTY') && y > titleButtons.options + titleButtons.height) mode = text;
+        original.call(this, text, x, y);
+      };
+      try { draw(); } finally { g.fillText = original; }
+      return mode;
+    });
+    assert.equal(await titleMode(), 'DIFFICULTY  •  NORMAL');
+    await page.keyboard.press('o');
+    await choose('Hard');
+    await page.keyboard.press('Escape');
+    assert.equal(await titleMode(), 'DIFFICULTY  •  NORMAL');
     await page.keyboard.press('o');
     await choose('Easy');
     await save.click();
+    assert.equal(await titleMode(), 'DIFFICULTY  •  EASY');
     await page.reload();
+    assert.equal(await titleMode(), 'DIFFICULTY  •  EASY');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => runMode === 'Easy' && prepTime === 20), true);

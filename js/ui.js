@@ -135,7 +135,7 @@ function titleHit(x, y) {
 function titleScreen() {
   let t = performance.now() * 0.001;
   box(0, 0, 960, 580, '#02050894');
-  trimFrame(194, 38, 572, 520);
+  trimFrame(194, 30, 572, 537);
   crest(480, 119);
   serif('D E A D B O L T', 480, 212, 49, cream, 1);
   serif('LAST LIGHT', 480, 250, 15, '#de9f65', 6);
@@ -147,7 +147,9 @@ function titleScreen() {
   const b = titleButtons;
   gothicButton(b.x, b.begin, b.width, b.height, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
   gothicButton(b.x, b.options, b.width, b.height, (pad.active ? 'Y / △' : 'O') + '   /   OPTIONS');
-  if (!pad.active) serif('Xbox / PlayStation   •   Press any controller button', 480, 534, 12, gold, 2);
+  const modeColor = preferredMode === 'Easy' ? mint : preferredMode === 'Hard' ? '#ff8879' : gold;
+  serif('DIFFICULTY  •  ' + preferredMode.toUpperCase(), 480, 531, 14, modeColor, 2);
+  if (!pad.active) serif('Xbox / PlayStation   •   Press any controller button', 480, 551, 11, bone, 1);
   for (let j of [-1, 1]) {
     let u = 480 + 239 * j;
     for (let i = -1; i <= 1; i++) {
