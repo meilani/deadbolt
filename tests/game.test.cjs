@@ -497,6 +497,8 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         advance(1);
         button(7, false);
         if (bullets[0]?.vy !== 680) throw Error('manual fire');
+        tap(2);
+        if (!p.weapons[0].reloading) throw Error('controller reload');
         tap(1);
         if (!p.roll.left || p.roll.angle !== 0) throw Error('roll');
         device.axes = [0, 0, 0, 0];
@@ -535,3 +537,58 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
       }, id);
     }));
 }
+
+scenario('manual reload, automatic empty cue and background refills', () => {
+  reset();
+  phase = 'fight';
+  spawn = 100;
+  const advance = n => { for (let i = 0; i < n; i++) step(0.01); };
+  const pressR = () => onkeydown({ code: 'KeyR' });
+  const [gun, bat, shotgun] = p.weapons;
+  const messages = [];
+  const original = label;
+  label = (...args) => { messages.push(args[0]); original(...args); };
+  pressR();
+  if (gun.reloading) throw Error('full gun');
+  held = true;
+  advance(1);
+  held = false;
+  draw();
+  if (!messages.includes('R  RELOAD')) throw Error('reload button');
+  paused = true;
+  pressR();
+  paused = false;
+  if (gun.reloading) throw Error('paused reload');
+  pressR();
+  held = true;
+  advance(50);
+  draw();
+  const remaining = gun.wait;
+  pressR();
+  if (!gun.reloading || gun.wait !== remaining || gun.rounds !== gun.cap - 1 ||
+      !messages.includes('RELOADING') || messages.includes('EMPTY • RELOADING'))
+    throw Error('partial refill or interruption');
+  held = false;
+  advance(66);
+  if (gun.reloading || gun.rounds !== gun.cap) throw Error('pistol refill');
+  gun.rounds = 1;
+  held = true;
+  advance(1);
+  held = false;
+  draw();
+  if (!gun.reloading || !messages.includes('EMPTY • RELOADING')) throw Error('automatic cue');
+  selectWeapon(2);
+  shotgun.rounds = 2;
+  const r = c.getBoundingClientRect();
+  c.onmousedown({ button: 0, clientX: r.left + r.width * 832 / 960, clientY: r.top + r.height * 564 / 580 });
+  if (!shotgun.reloading || held) throw Error('click reload');
+  advance(58);
+  draw();
+  advance(122);
+  draw();
+  selectWeapon(1);
+  pressR();
+  advance(30);
+  if (bat.reloading || shotgun.rounds !== shotgun.cap || gun.rounds !== gun.cap)
+    throw Error('stowed guns or bat');
+});

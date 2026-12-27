@@ -213,6 +213,21 @@ function displayHud(prep) {
   box(0, 61, 960, 2, '#462c28');
   box(0, 61, (960 * time) / (prep ? prepTime : 30), 2, prep ? gold : red);
 }
+function reloadCue() {
+  const w = p.weapons[p.slot];
+  if (phase !== 'fight' || !w.reloading) return;
+  const empty = !w.rounds && w.reload - w.wait < 0.42;
+  const x = p.x / scale;
+  // Keep the firing lane visible when aiming down the screen.
+  const above = p.y / scale > 475 || (p.y / scale > 165 && Math.sin(p.a) > 0.25);
+  const y = p.y / scale + (above ? -48 : 48);
+  const width = empty ? 142 : 94;
+  const color = empty ? '#ff967b' : gold;
+  box(x - width / 2, y - 11, width, 23, '#090a0fea');
+  label(empty ? 'EMPTY • RELOADING' : 'RELOADING', x, y - 1, 12, color);
+  box(x - width / 2, y + 9, width, 3, bronze);
+  box(x - width / 2, y + 9, width * (1 - w.wait / w.reload), 3, color);
+}
 function weaponBar() {
   box(0, 548, 960, 32, ink);
   for (let [i, w] of p.weapons.entries()) {
@@ -224,17 +239,21 @@ function weaponBar() {
     diamond(x + 18, 564, 11, selected ? gold : '#48413c');
     label(String(i + 1), x + 18, 564, 13, selected ? ink : cream);
     label(w.name + (levels[i] ? ' +' + levels[i] : ''), x + 38, 564, 14, col, 'left');
+    if (selected && w.cap && !w.reloading && w.rounds < w.cap) {
+      box(x + 145, 554, 94, 20, '#513823');
+      label((pad.active ? pad.board : 'R') + '  RELOAD', x + 192, 564, 12, gold);
+    }
     let status = w.cap
-      ? w.rounds
-        ? w.rounds + ' / ' + w.cap
-        : 'RELOADING'
+      ? w.reloading
+        ? 'RELOADING  ' + (Math.ceil(w.wait * 10) / 10).toFixed(1) + 's'
+        : w.rounds + ' / ' + w.cap
       : p.swing > 0
         ? 'SWINGING'
         : w.wait
           ? 'RECOVER'
           : 'SPACE';
-    label(status, x + 300, 564, 14, selected ? cream : '#aba399', 'right');
-    if (w.wait) box(x, 576, 312 * (1 - w.wait / (w.cap && !w.rounds ? w.reload : w.delay)), 2, mint);
+    label(status, x + 300, 564, 14, w.reloading ? gold : selected ? cream : '#aba399', 'right');
+    if (w.wait) box(x, 576, 312 * (1 - w.wait / (w.reloading ? w.reload : w.delay)), 2, mint);
   }
 }
 
@@ -311,6 +330,7 @@ function draw() {
   for (let q of gates) impact(q);
   g.restore();
   peril();
+  reloadCue();
   if (phase !== 'intro') displayHud(prep);
   if (phase === 'intro') {
     titleScreen();

@@ -32,7 +32,7 @@ function showPad(device) {
   pad.aim = p.a;
   pad.row = 0;
   const bindings = [
-    ['L stick', 'Move'], ['R stick', 'Aim'], [pad.board, 'Board'],
+    ['L stick', 'Move'], ['R stick', 'Aim'], [pad.board, 'Board / Reload'],
     [key('RT', 'R2'), 'Attack'], [key('LT', 'L2'), 'Auto'],
     [key('LB RB', 'L1 R1'), 'Weapons'], [pad.roll, 'Roll'], [pad.pause, 'Pause'],
   ];
@@ -91,5 +91,6 @@ function pollController() {
     if (pressed(4)) selectWeapon((p.slot + 2) % 3);
     if (pressed(5)) selectWeapon((p.slot + 1) % 3);
     if (pressed(1)) dodge();
+    if (pressed(2)) reloadGun();
   }
 }

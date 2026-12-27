@@ -63,6 +63,7 @@ Clone the repository or extract the whole ZIP, then open index.html in a desktop
 | WASD or arrow keys | Move |
 | Hold E near a door or window | Barricade |
 | 1 / 2 / 3 | Equip pistol / baseball bat / shotgun |
+| R or click the equipped gun in the weapon bar | Reload early during combat |
 | Mouse and left click | Aim and attack |
 | Hold Space | Auto-aim and attack with a gun, or swing the bat repeatedly |
 | Shift | Roll through zombies during combat. Watch for the green SHIFT ROLL • READY indicator. The countdown shows how long until the next roll. Move to choose a direction or stand still to roll toward the cursor. Briefly avoids damage, including Warden slams. Walls still block you. Starts with a 2.5-second cooldown. |
@@ -76,7 +77,7 @@ Connect a controller by USB or Bluetooth and press a button with the game tab in
 | --- | --- | --- |
 | Start, resume, retry or buy | A | Cross |
 | Move / aim | Left / right stick | Left / right stick |
-| Hold to board | X | Square |
+| Hold to board during prep, tap to reload during combat | X | Square |
 | Attack / auto-attack | RT / LT | R2 / L2 |
 | Cycle weapons | LB / RB | L1 / R1 |
 | Roll during combat | B | Circle |
@@ -89,7 +90,7 @@ Connect a controller by USB or Bluetooth and press a button with the game tab in
 - **2 Baseball bat** deals two damage per swing to each zombie in a 180° arc within 105 pixels. Swings start 0.64 seconds apart before upgrades. During combat, tap Space to swing once or hold it to keep swinging. The bat aims toward the nearest zombie or follows the cursor if none are around. No ammo required.
 - **3 Shotgun** fires nine pellets per blast with four shells per load. Get close so multiple pellets hit.
 
-Both guns reload automatically when empty, even while another weapon is equipped. Switch to the bat while reloading.
+Press R, Xbox X or PlayStation Square to reload early. Both guns reload automatically when empty. A progress bar appears beside the player and the weapon bar shows the remaining time. Reloading continues while rolling or using another weapon. Switch to the bat while reloading.
 
 ## Development
 

@@ -42,6 +42,7 @@ onkeydown = (e) => {
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
+  if (e.code === 'KeyR') reloadGun();
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dodge();
   if (phase === 'dawn' && /^(Digit|Numpad)[1-5]$/.test(e.code)) {
     buy(+e.code.slice(-1) - 1);
@@ -72,6 +73,10 @@ c.onmousemove = (e) => {
 c.onmousedown = (e) => {
   if (e.button) return;
   c.onmousemove(e);
+  if (phase === 'fight' && !paused && mouse.y >= 548) {
+    if (Math.floor((mouse.x - 8) / 316) === p.slot) reloadGun();
+    return;
+  }
   if (phase === 'dawn' && hover !== items.length) {
     if (hover >= 0) buy(hover);
     return;

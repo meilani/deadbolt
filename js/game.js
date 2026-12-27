@@ -23,7 +23,7 @@ function prepareNight(slot) {
     y: 317 * scale,
     weapons: loadout.map((w, i) => {
       let cap = w.cap + [4, 0, 1][i] * levels[i];
-      return { ...w, cap, delay: w.delay - [0.02, 0.055, 0][i] * levels[i], rounds: cap, wait: 0 };
+      return { ...w, cap, delay: w.delay - [0.02, 0.055, 0][i] * levels[i], rounds: cap, wait: 0, reloading: false };
     }),
     slot,
     tap: 0,

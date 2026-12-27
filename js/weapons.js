@@ -37,10 +37,20 @@ function batHits() {
   }
   if (hit) play('timber', 0.32, 0.78);
 }
+// A reload uses the weapon's own timer, so stowing it never interrupts the refill.
+function reloadGun() {
+  const w = p.weapons[p.slot];
+  if (phase !== 'fight' || paused || !w.cap || w.reloading || w.rounds >= w.cap) return;
+  w.reloading = true;
+  w.wait = w.reload;
+  play('scrape', 0.09, 1.65);
+}
+
 function combat(dt) {
   for (let w of p.weapons) {
     w.wait = Math.max(0, w.wait - dt);
-    if (w.cap && !w.rounds && !w.wait) {
+    if (w.reloading && !w.wait) {
+      w.reloading = false;
       w.rounds = w.cap;
       if (w === p.weapons[p.slot]) beep(620, 0.1);
     }
@@ -72,7 +82,7 @@ function combat(dt) {
     return;
   }
   p.flash = 0.085;
-  if (!--w.rounds) w.wait = w.reload;
+  if (!--w.rounds) reloadGun();
   play('blast', shotgun ? 0.46 : 0.32, shotgun ? 0.78 : 1.36, 0, 0, false, 0.38);
   if (shotgun) beep(75, 0.4, 'square', 20);
   for (let i = shotgun ? -4 - levels[2] : 0; i <= (shotgun ? 4 + levels[2] : 0); i++) {
@@ -111,25 +121,55 @@ function drawWeapon() {
     });
     return;
   }
-  let shotgun = p.slot === 2;
+  const w = p.weapons[p.slot];
+  if (!w.reloading) return drawGun(0);
+  const progress = 1 - w.wait / w.reload;
+  // Leave the final muzzle flash aligned with its shot, then tuck the gun inward.
+  const lift = Math.sin(Math.PI * Math.max(0, (progress - 0.08) / 0.92));
+  local(-4 * lift, 0, -0.72 * lift, () => drawGun(progress));
+}
+
+function drawGun(progress) {
+  const shotgun = p.slot === 2;
   if (shotgun) {
     paint('#72392a', 9, -5, 28, -6, 35, -3, 35, 6, 10, 6);
     paint('#485365', 22, -5, 56, -5, 56, 2, 49, 2, 49, 5, 22, 5);
     line('#d0d5c0', 1.6, 24, -3, 54, -3);
+    g.save();
+    const rack = Math.max(0, 1 - Math.abs(progress - 0.88) / 0.09);
+    g.translate(-8 * rack, 0);
     paint('#bf6a32', 25, 0, 42, -1, 43, 6, 26, 7);
     for (let x = 28; x < 42; x += 4) line(pen, 1, x, 1, x, 5);
+    g.restore();
     dot(52, -5, 2, red);
   } else {
     paint('#495966', 11, -4, 32, -5, 34, -3, 34, 4, 10, 4);
     line('#cfdfcc', 1.6, 16, -2, 31, -3);
     line(pen, 3, 28, -4, 28, 4);
   }
+  if (progress > 0) drawReloadHand(progress, shotgun);
   if (p.flash > 0)
     local(shotgun ? 56 : 34, 0, 0, () => {
       if (shotgun) g.scale(1.6, 1.6);
       glow(4, 0, 67, '#ffb337dd');
       poly('#fff1ad', 0, 0, 9, -9, 7, -3, 26, 1, 7, 4, 8, 9);
     });
+}
+function drawReloadHand(progress, shotgun) {
+  const feed = Math.min(1, Math.max(0, (progress - 0.1) / 0.68));
+  const cycles = shotgun ? p.weapons[2].cap - p.weapons[2].rounds : 1;
+  const reach = Math.sin(Math.PI * feed * cycles) ** 2;
+  const x = (shotgun ? 25 : 16) - 13 * reach;
+  const y = 7 + 22 * reach;
+  line(pen, 12, -8, 12, 2, 20, x, y);
+  line('#385a60', 8, -8, 12, 2, 20, x, y);
+  line('#89adad', 1.5, -8, 15, 2, 23, x, y + 3);
+  if (reach > 0.05) {
+    box(x - 4, y - 11, 8, 13, pen);
+    box(x - 3, y - 10, 6, 11, shotgun ? '#cc3826' : '#8999a6');
+    box(x - 3, y - 10, 6, 3, '#ffcf71');
+  }
+  oval(x, y, 6, 5, '#ac7653');
 }
 function moveBullets(dt) {
   bullets = bullets.filter((b) => {

@@ -175,7 +175,7 @@ function actor(o, enemy) {
           line(pen, 2.7, r, h + j, x, h + 2 * j - 2, x + 2, h + j * 2);
           line('#d1be9d', 1, r, h + j, x, h + j * 2 - 2);
         }
-      } else {
+      } else if (s < 0 || rolling || !p.weapons[p.slot].reloading) {
         paint('#263f45', -10, 10, -6, 17, 4, 18, 17, 8, 14, 3, 3, 9);
         line('#759ea1', 1.4, -5, 16, 2, 16, 12, 9);
         oval(14, 7, 5, 4, '#614335');
