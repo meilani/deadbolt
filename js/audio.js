@@ -100,6 +100,16 @@ function makeSounds() {
     0.62,
     (t, u, n, a, b) => decay(t, 11) * (b * 6 + a * 1.2 + n * decay(t, 80) + s(440 * t) * 0.5)
   );
+  // A rough throat sound followed by a short, bright armor strike.
+  sample('slamGrowl', 0.63, (t, u, n, a, b) => {
+    const voice = tau * (72 * t + 68 * t * t) + 0.35 * s(96 * t);
+    const rasp = s(voice) + 0.7 * s(voice * 2) + 0.55 * s(voice * 4) + 0.7 * a;
+    return Math.min(1, t * 55, (1 - u) * 6) * (0.62 + u * 0.38) *
+      (Math.tanh(rasp * 1.5) * (0.8 + 0.2 * s(137 * t)) + b);
+  });
+  sample('slamClank', 0.26, (t, u, n) =>
+    decay(t, 14) * (s(3920 * t) + 0.6 * s(6511 * t) + 0.45 * s(11207 * t) + n * decay(t, 80))
+  );
   sample('heart', 0.35, (t, u, n, a, b) => decay(t, 16) * (s(402 * t) + 0.33 * s(611 * t) + b));
   sample(
     'wind',

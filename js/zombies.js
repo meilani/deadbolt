@@ -39,10 +39,15 @@ function spawnEnemy(king = false) {
   const spacing = night === nights.length && time <= 22 ? 1.8 : 1;
   spawn = (spacing * (0.33 + 0.023 * time)) / nights[night - 1].rate;
 }
+const slamWindup = 0.95;
+const slamCue = 0.3;
 function slam(o, dt) {
   o.cool -= dt;
   if (o.charge > 0) {
+    const before = o.charge;
     o.charge = Math.max(0, o.charge - dt);
+    if (before > slamCue && o.charge <= slamCue)
+      play('slamClank', 0.25, 1, stereo(o));
     if (!o.charge) {
       o.cool = 2.8;
       slamFx = 0.32;
@@ -54,8 +59,9 @@ function slam(o, dt) {
   }
   if (o.cool > 1.95) return true;
   if (o.cool <= 0 && dist(o, p) < 135 && clear(o, p)) {
-    o.charge = 0.95;
-    beep(105, 0.8, 'triangle', 410);
+    o.charge = slamWindup;
+    o.a = angle(o, p);
+    play('slamGrowl', 0.28, 1, stereo(o));
     return true;
   }
   return false;
@@ -63,7 +69,7 @@ function slam(o, dt) {
 function ring(o) {
   if (!o.charge && !slamFx) return;
   local(o.x, o.y, 0, () => {
-    let amount = o.charge ? 1 - o.charge / 0.95 : 1;
+    let amount = o.charge ? 1 - o.charge / slamWindup : 1;
     g.globalAlpha = o.charge ? 1 : slamFx / 0.32;
     dot(0, 0, slamRadius, '#fd422136');
     for (let r of [slamRadius, Math.max(0, amount * slamRadius)]) {
@@ -73,7 +79,9 @@ function ring(o) {
       g.lineWidth = 4;
       g.stroke();
     }
-    label('SLAM', 0, 79, 22, cream);
+    const y = o.y / scale > 430 ? -116 : 116;
+    box(-41, y - 15, 82, 30, '#210910db');
+    label('SLAM', 0, y, 22, cream);
   });
 }
 function heavy(o) {
@@ -85,18 +93,35 @@ function heavy(o) {
     let skin = o.flash > 0 ? cream : k ? '#918483' : '#8f978a',
       metal = k ? '#69212b' : '#304861',
       rim = k ? '#ce9c52' : '#85a2be';
-    let stride = Math.sin(performance.now() * 0.005) * 3;
+    // Plant both feet, raise the fists, then drive them forward on impact.
+    const charging = k && o.charge > 0;
+    const lift = charging ? Math.min(1, (slamWindup - o.charge) / (slamWindup - slamCue)) : 0;
+    const strike = charging ? Math.max(0, 1 - o.charge / 0.14) ** 2 : 0;
+    const raised = lift * (2 - lift) * (1 - strike);
+    const thrust = strike || (k ? slamFx / 0.32 : 0);
+    let stride = charging || thrust ? 0 : Math.sin(performance.now() * 0.005) * 3;
     oval(-2, 3, 23, 23, '#1a112388');
     for (let s of [-1, 1]) oval(-15 + stride * s, 10 * s, 10, 6, '#3c2930');
+    g.translate(-4 * raised + 4 * thrust, 0);
     oval(-4, 0, 17, 21, metal);
     for (let s of [-1, 1]) {
       g.save();
       g.scale(1, s);
-      let x = 18 + s * stride + (o.charge ? 6 : 0);
-      oval(9, 17, 15, 7, skin, -0.18);
+      g.save();
+      g.translate(1, 15);
+      g.rotate(1.12 * raised - 0.22 * thrust);
+      g.translate(-1, -15);
+      const x = 18 + s * stride + 9 * thrust + 4 * raised;
+      oval(x / 2, 17, x / 2 + 6, 7, skin, -0.18);
+      g.translate(x, 15);
+      g.scale(1 + 0.35 * raised, 1 + 0.35 * raised);
+      g.translate(-x, -15);
+      if (charging) glow(x, 15, 20, o.charge <= slamCue ? '#fff693fa' : '#ff4f24bb');
       paint(skin, x - 8, 11, x - 3, 8, x + 6, 9, x + 9, 14, x + 7, 21, x - 3, 22, x - 8, 17);
       line(metal, 3, x - 6, 10, x - 4, 20);
       for (let j of [-3, 0, 3]) line(pen, 1, x + 3, 15 + j, x + 7, 15 + j);
+      if (charging && o.charge <= slamCue) line('#fff4ac', 2, x - 4, 10, x + 6, 11, x + 8, 16);
+      g.restore();
       paint(metal, -17, 12, -7, 25, 4, 24, 10, 15, 3, 8);
       line(rim, 2, -13, 14, -6, 21, 4, 20);
       for (let u of [-8, -2, 4]) dot(u, 16, 1.2, rim);
@@ -122,7 +147,8 @@ function heavy(o) {
     }
     for (let s of [-1, 1]) {
       oval(4, s * 6, 4, 4, pen);
-      dot(5, s * 6, 2.3, k ? gold : red);
+      if (charging) glow(5, s * 6, 8 + 6 * lift, '#ff3718ee');
+      dot(5, s * 6, 2.3 + lift, charging ? '#fff8bf' : k ? gold : red);
       line(pen, 2, -1, s * 10, 3, s * 2);
     }
     paint('#171316', 8, -6, 14, -5, 16, 0, 14, 5, 8, 6);

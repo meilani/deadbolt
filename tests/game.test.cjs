@@ -592,3 +592,34 @@ scenario('manual reload, automatic empty cue and background refills', () => {
   if (bat.reloading || shotgun.rounds !== shotgun.cap || gun.rounds !== gun.cap)
     throw Error('stowed guns or bat');
 });
+
+scenario('Warden signals each slam twice before dealing damage', () => {
+  initSound();
+  reset();
+  phase = 'fight';
+  const cues = [];
+  const original = play;
+  play = (...args) => {
+    if (args[0].startsWith('slam')) cues.push(args[0]);
+    return original(...args);
+  };
+  const o = { king: true, x: p.x - 100, y: p.y, charge: 0, cool: 0, hp: 48 };
+  boss = o;
+  z = [o];
+  slam(o, 0.01);
+  if (o.charge !== 0.95 || cues.join() !== 'slamGrowl') throw Error('windup');
+  for (let i = 0; i < 60; i++) slam(o, 0.01);
+  draw();
+  if (cues.length !== 1) throw Error('early clank');
+  for (let i = 0; i < 6; i++) slam(o, 0.01);
+  draw();
+  if (cues.join() !== 'slamGrowl,slamClank' || p.hp !== 5) throw Error('roll cue');
+  for (let i = 0; i < 28; i++) slam(o, 0.01);
+  if (p.hp !== 5) throw Error('early hit');
+  slam(o, 0.011);
+  draw();
+  if (p.hp !== 3 || cues.length !== 2 || !slamFx) throw Error('impact');
+  o.cool = 0;
+  slam(o, 0.01);
+  if (cues[2] !== 'slamGrowl') throw Error('next slam');
+});
