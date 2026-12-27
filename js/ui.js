@@ -136,7 +136,7 @@ function titleScreen() {
   label(pad.active ? 'Right stick to aim. Right trigger fires, left auto-attacks.' : 'Aim and click to attack, or hold Space for auto-aim.', 480, 371, 16, bone);
   label(pad.active ? 'Press ' + pad.roll + ' to roll in combat.' : 'Roll unlocks in combat. Press Shift when READY.', 480, 396, 16, bone);
   gothicButton(338, 431, 284, 46, (pad.active ? pad.confirm : 'ENTER') + '   /   BEGIN');
-  serif(pad.active ? 'I     •     THE CABIN' : 'Xbox / PlayStation   •   Press any controller button', 480, 505, 12, gold, 2);
+  serif(pad.active ? 'Y / △    OPTIONS' : 'Xbox / PlayStation   •   Press any controller button', 480, 505, 12, gold, 2);
   for (let j of [-1, 1]) {
     let u = 480 + 239 * j;
     for (let i = -1; i <= 1; i++) {
@@ -449,7 +449,16 @@ function draw() {
       311,
       16
     );
-    label(
+    if (phase === 'loss') {
+      const remaining = continuesLeft === Infinity ? 'Unlimited continues' :
+        continuesLeft + (continuesLeft === 1 ? ' continue left' : ' continues left');
+      label(continuesLeft ? remaining + '   •   Retry from boarding' : 'No continues left', 480, 340, 15, gold);
+      if (continuesLeft) {
+        gothicButton(226, 371, 252, 44, (pad.active ? pad.confirm : 'ENTER') + ' / CONTINUE');
+        gothicButton(492, 371, 242, 44, (pad.active ? pad.board : 'N') + ' / NEW RUN');
+        return;
+      }
+    } else label(
       intro
         ? 'Move with WASD. Hold E near a window or door.'
         : pad.active ? 'Use the shoulder buttons to switch weapons.' : '1 Pistol   •   2 Baseball bat   •   3 Shotgun',

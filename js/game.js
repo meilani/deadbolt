@@ -1,5 +1,51 @@
 // Start last, after all game systems and input handlers are loaded.
+const settings = document.getElementById('settings');
+const preferences = document.getElementById('preferences');
+const countInput = document.getElementById('continue-count');
+const unlimited = document.getElementById('unlimited');
+const fewer = document.getElementById('fewer');
+const more = document.getElementById('more');
+const continueKey = 'deadbolt.continues';
+let continueLimit = 3, continuesLeft, nightCash, nightSlot;
+try {
+  const saved = localStorage.getItem(continueKey);
+  if (saved === 'unlimited') continueLimit = Infinity;
+  else if (saved && Number.isSafeInteger(+saved) && +saved >= 0) continueLimit = +saved;
+} catch { /* Storage can be disabled for local files. */ }
+
+function syncContinueControls() {
+  countInput.disabled = fewer.disabled = more.disabled = unlimited.checked;
+}
+function openSettings() {
+  if (active()) {
+    paused = true;
+    mix();
+  }
+  keys = {};
+  held = false;
+  unlimited.checked = continueLimit === Infinity;
+  countInput.value = unlimited.checked ? 3 : continueLimit;
+  syncContinueControls();
+  document.getElementById('pad-settings').hidden = !pad.active;
+  settings.showModal();
+}
+document.getElementById('options').onclick = openSettings;
+document.getElementById('cancel-settings').onclick = () => settings.close();
+unlimited.onchange = syncContinueControls;
+fewer.onclick = () => countInput.stepDown();
+more.onclick = () => countInput.stepUp();
+preferences.onsubmit = event => {
+  event.preventDefault();
+  continueLimit = unlimited.checked ? Infinity : countInput.valueAsNumber;
+  try {
+    localStorage.setItem(continueKey, unlimited.checked ? 'unlimited' : String(continueLimit));
+  } catch { /* Still apply the preference for this session. */ }
+  settings.close();
+};
+settings.onclose = () => document.getElementById('options').blur();
+
 function reset() {
+  continuesLeft = continueLimit;
   night = 1;
   kills = 0;
   cash = 0;
@@ -18,6 +64,8 @@ function prepareNight(slot) {
   limit = 5 + levels[3];
   batReach = 105 + 12 * levels[1];
   nightStartKills = kills;
+  nightCash = cash;
+  nightSlot = slot;
   held = false;
   keys = {};
   p = {
@@ -65,7 +113,15 @@ function prepareNight(slot) {
   }
 }
 
-function start() {
+function start(newRun = false) {
+  if (phase === 'loss' && !newRun && continuesLeft > 0) {
+    if (continuesLeft !== Infinity) continuesLeft--;
+    kills = nightStartKills;
+    cash = nightCash;
+    prepareNight(nightSlot);
+    beep(330, 0.3, 'triangle', 520);
+    return;
+  }
   if (phase === 'dawn') {
     beginJourney();
     return;

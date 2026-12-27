@@ -103,3 +103,32 @@ footer {
 #loading:not([hidden]) ~ main {
   display: none;
 }
+
+#settings {
+  width: min(92vw, 380px);
+  padding: 26px;
+  border: 1px solid #bc9560;
+  background: linear-gradient(#241a20, #110f14);
+  color: #ecdfc3;
+  text-align: center;
+  box-shadow: 0 14px 60px #000;
+}
+#settings::backdrop { background: #050510cf; }
+#settings h2 { margin: 0 0 18px; color: #e4c68f; letter-spacing: 4px; }
+#settings p { font: 14px/1.5 'Segoe UI', sans-serif; color: #cdc2af; }
+#settings button { min-width: 42px; padding: 9px 14px; }
+#settings button[type=submit] { background: #641b22; min-width: 90px; }
+.continue-controls { display: flex; justify-content: center; gap: 6px; margin: 12px 0; }
+#continue-count {
+  width: 45%;
+  background: #100e12;
+  border: 1px solid #72583f;
+  color: #ffe3b5;
+  text-align: center;
+  font: 20px Georgia, serif;
+}
+#settings :disabled { opacity: .45; }
+#unlimited { accent-color: #a52731; }
+@media (max-width: 400px) {
+  header { flex-wrap: wrap; gap: 6px; justify-content: center; }
+}

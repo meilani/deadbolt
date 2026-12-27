@@ -51,9 +51,26 @@
       <header>
         <b>DEAD<span>BOLT</span></b> <span>◆ &nbsp; FIVE NIGHTS &nbsp; ◆</span>
         <div class="audio-controls">
-          <button id="music">MUSIC ON</button><button id="sound">SOUND ON</button>
+          <button id="options">OPTIONS</button><button id="music">MUSIC ON</button><button id="sound">SOUND ON</button>
         </div>
       </header>
+      <dialog id="settings" aria-labelledby="settings-title">
+        <form id="preferences">
+          <h2 id="settings-title">OPTIONS</h2>
+          <label for="continue-count">Continues per run</label>
+          <div class="continue-controls">
+            <button type="button" id="fewer" aria-label="Fewer continues">−</button>
+            <input type="number" id="continue-count" min="0" max="9007199254740991" step="1" required />
+            <button type="button" id="more" aria-label="More continues">+</button>
+          </div>
+          <label><input type="checkbox" id="unlimited" /> Unlimited</label>
+          <p>Retry the night you lost with your starting cash and upgrades. Choose 0 for no retries.</p>
+          <p>Changes apply to your next new run.</p>
+          <p id="pad-settings" hidden>← / → Adjust · X / □ Unlimited · A / × Save · B / ○ Cancel</p>
+          <button type="button" id="cancel-settings">CANCEL</button>
+          <button type="submit">SAVE</button>
+        </form>
+      </dialog>
       <canvas width="960" height="580" aria-label="Deadbolt. Press Enter, A or Cross to begin."></canvas>
       <footer>
         <span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Hold to board</span

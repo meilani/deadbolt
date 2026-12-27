@@ -38,6 +38,8 @@ function hurt(amount) {
 }
 
 onkeydown = (e) => {
+  if (settings.open || (e.target?.tagName === 'BUTTON' && ['Enter', 'Space'].includes(e.code))) return;
+  if (phase === 'loss' && e.code === 'KeyN' && !e.repeat) return start(true);
   useKeyboard();
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
@@ -84,6 +86,12 @@ c.onmousedown = (e) => {
   }
   if (phase === 'dawn' && hover !== items.length) {
     if (hover >= 0) buy(hover);
+    return;
+  }
+  if (phase === 'loss' && continuesLeft > 0) {
+    if (mouse.y < 371 || mouse.y > 415) return;
+    if (mouse.x >= 226 && mouse.x <= 478) start();
+    else if (mouse.x >= 492 && mouse.x <= 734) start(true);
     return;
   }
   if (!active()) start();

@@ -582,6 +582,18 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         if (lastToll || phase !== 'win') throw Error('skip ending');
         tap(0);
         if (phase !== 'prep' || night !== 1 || endingTime) throw Error('restart after ending');
+        hurt(5);
+        tap(3);
+        tap(15);
+        if (!settings.open || countInput.value !== '4') throw Error('controller settings');
+        tap(2);
+        tap(0);
+        if (settings.open || continueLimit !== Infinity) throw Error('controller save');
+        tap(0);
+        if (phase !== 'prep' || continuesLeft !== 2) throw Error('controller continue');
+        hurt(5);
+        tap(2);
+        if (phase !== 'prep' || continuesLeft !== Infinity) throw Error('controller new run');
         device.connected = false;
         pollController();
         if (!paused || pad.active || !controls.textContent.includes('WASD')) throw Error('disconnect');
@@ -957,3 +969,73 @@ scenario('pickups play distinct cues and only expiring boosts flicker', () => {
   actor(p, false);
   if (g.globalAlpha !== 1) throw Error('flicker leaked');
 });
+
+scenario('continues restore the boarding checkpoint and run out across nights', () => {
+  reset();
+  if (continuesLeft !== 3) throw Error('default continues');
+  night = 4;
+  cash = 42;
+  kills = 87;
+  levels[3] = 2;
+  prepareNight(2);
+  for (let left = 2; left >= 0; left--) {
+    phase = 'fight';
+    cash += 100;
+    kills += 5;
+    kits = 0;
+    p.slot = 1;
+    if (night === 5) spawnEnemy(gates[0]);
+    hurt(5);
+    draw();
+    start();
+    if (phase !== 'prep' || time !== prepTime || boss || z.length || p.hp !== 5 ||
+        continuesLeft !== left || cash !== 42 || kills !== 87 || kits !== 7 ||
+        earned || p.slot !== 2 || gates.some(q => q.broken)) throw Error('checkpoint');
+    if (left === 2) {
+      if (night !== 4) throw Error('wrong night');
+      night = 5;
+      prepareNight(2);
+    } else if (night !== 5) throw Error('wrong final night');
+  }
+  hurt(5);
+  draw();
+  start();
+  if (night !== 1 || cash || kills || continuesLeft !== 3 || levels.some(Boolean)) throw Error('new run');
+});
+
+test('options persist, apply on new runs and support unlimited and zero', () =>
+  visit(process.env.PAGES_URL || hosted, async page => {
+    await page.locator('#options').click();
+    const field = page.locator('#continue-count');
+    assert.equal(await field.inputValue(), '3');
+    await field.fill('17');
+    await page.locator('#more').click();
+    await page.locator('#preferences button[type=submit]').click();
+    await page.reload();
+    assert.equal(await page.evaluate(() => continueLimit), 18);
+    await page.locator('#options').click();
+    await page.locator('#unlimited').check();
+    await page.locator('#preferences button[type=submit]').click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+      if (phase !== 'prep' || continuesLeft !== Infinity) throw Error('unlimited');
+      for (let i = 0; i < 8; i++) { hurt(5); start(); }
+      if (continuesLeft !== Infinity) throw Error('spent unlimited');
+    });
+    await page.locator('#options').click();
+    await page.locator('#unlimited').uncheck();
+    await field.fill('0');
+    await page.locator('#preferences button[type=submit]').click();
+    await page.evaluate(() => {
+      if (!paused || continuesLeft !== Infinity) throw Error('changed active run');
+      paused = false;
+      night = 3;
+      hurt(5);
+    });
+    await page.keyboard.press('n');
+    assert.equal(await page.evaluate(() => night === 1 && continuesLeft === 0), true);
+    await page.evaluate(() => { night = 2; hurt(5); });
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => night === 1 && continuesLeft === 0), true);
+  }));

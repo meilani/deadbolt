@@ -76,6 +76,16 @@ function pollController() {
   if (aiming) pad.aim = Math.atan2(ry, rx);
   else if (speed && !pad.buttons[7]) pad.aim = Math.atan2(y, x);
 
+  if (settings.open) {
+    document.getElementById('pad-settings').hidden = false;
+    if (pressed(1)) settings.close();
+    else if (pressed(0)) preferences.requestSubmit();
+    else if (pressed(2)) unlimited.click();
+    else if (pressed(14)) fewer.click();
+    else if (pressed(15)) more.click();
+    return;
+  }
+  if ((phase === 'intro' || paused || phase === 'loss') && pressed(3)) return openSettings();
   if (phase === 'dawn') {
     if (pressed(12)) pad.row = (pad.row + items.length - 1) % items.length;
     if (pressed(13)) pad.row = (pad.row + 1) % items.length;
@@ -83,7 +93,8 @@ function pollController() {
     if (pressed(9)) start();
     else if (pressed(0)) buy(pad.row);
   } else if (!active()) {
-    if (pressed(0) || pressed(9)) start();
+    if (phase === 'loss' && pressed(2)) start(true);
+    else if (pressed(0) || pressed(9)) start();
   } else if (pressed(9) || (paused && pressed(0))) {
     paused = !paused;
     mix();
