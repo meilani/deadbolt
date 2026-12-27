@@ -16,6 +16,26 @@ try {
 function syncContinueControls() {
   countInput.disabled = fewer.disabled = more.disabled = unlimited.checked;
 }
+const channels = ['music', 'sound'].map(id => {
+  const toggle = document.getElementById(id);
+  const slider = document.getElementById(id + '-volume');
+  const output = toggle.parentElement.querySelector('output');
+  const enable = on => {
+    toggle.setAttribute('aria-pressed', String(on));
+    toggle.textContent = on ? 'ON' : 'OFF';
+  };
+  toggle.onclick = () => enable(toggle.getAttribute('aria-pressed') !== 'true');
+  slider.oninput = () => { output.value = slider.value + '%'; };
+  return { toggle, slider, enable };
+});
+const settingRows = document.querySelectorAll('#retry-row, .mix-row');
+let settingRow = 0;
+function selectSetting(index) {
+  settingRow = index;
+  document.getElementById('pad-settings').hidden = !pad.active;
+  settingRows.forEach((row, i) => row.classList.toggle('pad-selected', pad.active && i === index));
+  if (pad.active) settingRows[index].scrollIntoView({ block: 'nearest' });
+}
 function openSettings() {
   if (active()) {
     paused = true;
@@ -26,8 +46,13 @@ function openSettings() {
   unlimited.checked = continueLimit === Infinity;
   countInput.value = unlimited.checked ? 3 : continueLimit;
   syncContinueControls();
-  document.getElementById('pad-settings').hidden = !pad.active;
+  channels.forEach(({ slider, enable }, i) => {
+    slider.value = i ? effectsVolume : musicVolume;
+    slider.oninput();
+    enable(i ? !muted : !musicOff);
+  });
   settings.showModal();
+  selectSetting(0);
 }
 document.getElementById('options').onclick = openSettings;
 document.getElementById('cancel-settings').onclick = () => closeSettings();
@@ -37,7 +62,11 @@ more.onclick = () => countInput.stepUp();
 preferences.onsubmit = event => {
   event.preventDefault();
   continueLimit = unlimited.checked ? Infinity : countInput.valueAsNumber;
+  [musicVolume, effectsVolume] = channels.map(c => c.slider.valueAsNumber);
+  [musicOff, muted] = channels.map(c => c.toggle.getAttribute('aria-pressed') === 'false');
+  mix();
   try {
+    localStorage.setItem(audioKey, JSON.stringify({ musicVolume, effectsVolume, musicOff, muted }));
     localStorage.setItem(continueKey, unlimited.checked ? 'unlimited' : String(continueLimit));
   } catch { /* Still apply the preference for this session. */ }
   closeSettings();

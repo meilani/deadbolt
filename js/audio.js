@@ -2,6 +2,7 @@ let audio,
   muted = false,
   musicOff = false,
   master,
+  effectsBus,
   scoreBus,
   room,
   bank = {},
@@ -18,10 +19,26 @@ let soundSeed = 92835;
 function dice() {
   return (soundSeed = (Math.imul(1664525, soundSeed) + 1013904223) >>> 0) / 4294967296;
 }
+const audioKey = 'deadbolt.mix';
+let musicVolume = 100, effectsVolume = 100;
+try {
+  const saved = JSON.parse(localStorage.getItem(audioKey));
+  if (saved) {
+    const valid = n => Number.isInteger(n) && n >= 0 && n <= 100;
+    if (valid(saved.musicVolume)) musicVolume = saved.musicVolume;
+    if (valid(saved.effectsVolume)) effectsVolume = saved.effectsVolume;
+    musicOff = saved.musicOff === true;
+    muted = saved.muted === true;
+  }
+} catch { /* Use the original mix when storage is unavailable. */ }
+
+const musicGain = () => musicOff ? 0 : 0.84 * (musicVolume / 100);
+const effectsGain = () => muted ? 0 : effectsVolume / 100;
 function mix() {
   if (!audio) return;
-  master.gain.setTargetAtTime(muted || paused || document.hidden ? 0 : 0.76, audio.currentTime, 0.012);
-  scoreBus.gain.setTargetAtTime(musicOff ? 0 : 0.84, audio.currentTime, 0.025);
+  master.gain.setTargetAtTime(paused || document.hidden ? 0 : 0.76, audio.currentTime, 0.012);
+  effectsBus.gain.setTargetAtTime(effectsGain(), audio.currentTime, 0.012);
+  scoreBus.gain.setTargetAtTime(musicGain(), audio.currentTime, 0.025);
 }
 function makeSounds() {
   const sr = 22050,
@@ -238,10 +255,13 @@ function initSound() {
       for (let i = 600; i < a.length; i++) a[i] = (dice() * 2 - 1) * (1 - i / a.length) ** 4;
     }
     room.buffer = impulse;
-    master.gain.value = muted ? 0 : 0.76;
-    scoreBus.gain.value = musicOff ? 0 : 0.84;
+    master.gain.value = paused || document.hidden ? 0 : 0.76;
+    effectsBus = audio.createGain();
+    effectsBus.gain.value = effectsGain();
+    effectsBus.connect(master);
+    scoreBus.gain.value = musicGain();
     scoreBus.connect(master);
-    room.connect(master);
+    room.connect(effectsBus);
     makeSounds();
   }
   if (audio.state === 'suspended') audio.resume();
@@ -251,7 +271,7 @@ function stereo(o) {
   return o ? Math.max(-0.9, Math.min(0.9, (o.x - p.x) / (380 * scale))) : 0;
 }
 function play(id, volume, rate = 1, pan = 0, delay = 0, music = false, wet = 0.24) {
-  if (!audio || muted || paused || (music && musicOff)) return;
+  if (!audio || paused || !(music ? musicGain() : effectsGain())) return;
   let src = audio.createBufferSource(),
     v = audio.createGain(),
     pos = audio.createStereoPanner();
@@ -262,7 +282,7 @@ function play(id, volume, rate = 1, pan = 0, delay = 0, music = false, wet = 0.2
   src
     .connect(v)
     .connect(pos)
-    .connect(music ? scoreBus : master);
+    .connect(music ? scoreBus : effectsBus);
   if (wet && !music) {
     let send = audio.createGain();
     send.gain.value = wet;
@@ -272,7 +292,7 @@ function play(id, volume, rate = 1, pan = 0, delay = 0, music = false, wet = 0.2
   return src;
 }
 function beep(f, d, type = 'triangle', end = f) {
-  if (!audio || muted || paused) return;
+  if (!audio || !effectsGain() || paused) return;
   let o = audio.createOscillator(),
     v = audio.createGain(),
     t = audio.currentTime;
@@ -281,7 +301,7 @@ function beep(f, d, type = 'triangle', end = f) {
   o.frequency.exponentialRampToValueAtTime(end, t + d);
   v.gain.value = type === 'triangle' ? 0.057 : 0.03;
   v.gain.exponentialRampToValueAtTime(0.0005, t + d);
-  o.connect(v).connect(master);
+  o.connect(v).connect(effectsBus);
   o.start();
   o.stop(t + d);
 }
@@ -350,7 +370,7 @@ function sinePan(i) {
   return Math.sin(i * 3.81);
 }
 function soundStep(dt, moved) {
-  if (!audio || paused || muted) return;
+  if (!audio || paused) return;
   pulse -= dt;
   outside -= dt;
   shuffle -= dt;
@@ -401,26 +421,10 @@ function resetSound() {
     let old = scoreBus;
     old.gain.setTargetAtTime(0, audio.currentTime, 0.025);
     scoreBus = audio.createGain();
-    scoreBus.gain.value = musicOff ? 0 : 0.84;
+    scoreBus.gain.value = musicGain();
     scoreBus.connect(master);
   }
 }
-const sound = document.getElementById('sound');
-sound.onclick = () => {
-  muted = !muted;
-  sound.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
-  if (!muted && phase !== 'intro') initSound();
-  mix();
-  sound.blur();
-};
-const musicButton = document.getElementById?.('music');
-if (musicButton)
-  musicButton.onclick = () => {
-    musicOff = !musicOff;
-    musicButton.textContent = musicOff ? 'MUSIC OFF' : 'MUSIC ON';
-    mix();
-    musicButton.blur();
-  };
 document.addEventListener?.('visibilitychange', () => {
   if (document.hidden && active()) {
     paused = true;

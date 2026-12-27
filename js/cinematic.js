@@ -25,7 +25,7 @@ function finishReveal() {
   reveal.gate.age = revealDuration - breachTime;
   reveal = null;
   phase = 'fight';
-  if (audio && !muted && !beat) score();
+  if (audio && !beat) score();
 }
 
 function advanceReveal(dt) {
@@ -48,7 +48,7 @@ function advanceReveal(dt) {
     groan(boss);
     play('slamGrowl', 0.32, 0.78, stereo(boss));
   }
-  if (t >= titleTime && audio && !muted) {
+  if (t >= titleTime && audio) {
     pulse -= dt;
     if (pulse <= 0) score();
   }

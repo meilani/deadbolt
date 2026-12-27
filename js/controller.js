@@ -8,7 +8,7 @@ const keyboardHelp = controls.innerHTML;
 
 // Browsers may require a page gesture before audio started from a gamepad can play.
 function resumePadAudio() {
-  if (audio?.state === 'suspended' && !muted) audio.resume();
+  if (audio?.state === 'suspended') audio.resume();
 }
 window.addEventListener('pointerdown', resumePadAudio);
 window.addEventListener('keydown', resumePadAudio);
@@ -77,12 +77,17 @@ function pollController() {
   else if (speed && !pad.buttons[7]) pad.aim = Math.atan2(y, x);
 
   if (settings.open) {
-    document.getElementById('pad-settings').hidden = false;
     if (pressed(1)) closeSettings();
     else if (pressed(0)) preferences.requestSubmit();
-    else if (pressed(2)) unlimited.click();
-    else if (pressed(14)) fewer.click();
-    else if (pressed(15)) more.click();
+    else if (pressed(12) || pressed(13)) selectSetting((settingRow + (pressed(12) ? 2 : 1)) % 3);
+    else if (pressed(2)) (settingRow ? channels[settingRow - 1].toggle : unlimited).click();
+    else if (pressed(14) || pressed(15)) {
+      if (settingRow) {
+        const slider = channels[settingRow - 1].slider;
+        slider.valueAsNumber += pressed(14) ? -5 : 5;
+        slider.oninput();
+      } else (pressed(14) ? fewer : more).click();
+    }
     return;
   }
   if ((phase === 'intro' || paused || phase === 'loss') && pressed(3)) return openSettings();

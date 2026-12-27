@@ -76,8 +76,10 @@ for (const mode of ['disk', 'subdirectory', ...(process.env.PAGES_URL ? ['Pages'
         await page.keyboard.press('2');
         await page.keyboard.press('p');
         assert.equal(await page.evaluate(() => paused && p.slot === 1), true);
+        await page.locator('#options').click();
         await page.locator('#music').click();
         await page.locator('#sound').click();
+        await page.locator('#preferences button[type=submit]').click();
         assert.equal(await page.evaluate(() => musicOff && muted && !!audio), true);
         await page.keyboard.press('p');
         assert.equal(await page.evaluate(() => paused), false);
@@ -402,7 +404,9 @@ scenario('Warden reveal freezes combat, starts music once and ends in a solo due
   if (reveal || phase !== 'fight' || boss !== first || z.length !== 1 || scoreBus !== bus)
     throw Error('duel transition');
   draw();
-  musicButton.click();
+  openSettings();
+  document.getElementById('music').click();
+  preferences.requestSubmit();
   if (!musicOff || !scoreBus.gain) throw Error('music toggle');
 });
 
@@ -589,6 +593,13 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(2);
         tap(0);
         if (settings.open || continueLimit !== Infinity) throw Error('controller save');
+        tap(3);
+        tap(13);
+        tap(14);
+        tap(13);
+        tap(2);
+        tap(0);
+        if (musicVolume !== 95 || musicOff || !muted || effectsVolume !== 100) throw Error('pad audio');
         tap(0);
         if (phase !== 'prep' || continuesLeft !== 2) throw Error('controller continue');
         hurt(5);
@@ -1038,4 +1049,37 @@ test('options persist, apply on new runs and support unlimited and zero', () =>
     await page.evaluate(() => { night = 2; hurt(5); });
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => night === 1 && continuesLeft === 0), true);
+  }));
+
+test('music and effects save independently, survive reload and respect cancel', () =>
+  visit(process.env.PAGES_URL || hosted, async page => {
+    const save = page.locator('#preferences button[type=submit]');
+    const options = page.locator('#options');
+    await options.click();
+    await page.locator('#music-volume').fill('40');
+    await page.locator('#sound-volume').fill('65');
+    await page.locator('#sound').click();
+    await save.click();
+    await page.reload();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+      if (effectsVolume !== 65 || musicVolume !== 40 || !muted || musicOff) throw Error('saved mix');
+      if (play('heel', 0.1) || !play('bow', 0.1, 1, 0, 0, true)) throw Error('effects mute');
+      resetSound();
+      if (Math.abs(scoreBus.gain.value - 0.336) > 0.001 || effectsBus.gain.value) throw Error('gain reset');
+    });
+    await options.click();
+    await page.locator('#music').click();
+    await page.locator('#sound').click();
+    await save.click();
+    await page.keyboard.press('p');
+    await page.waitForFunction(() => scoreBus.gain.value < 0.001 && Math.abs(effectsBus.gain.value - 0.65) < 0.001);
+    await page.evaluate(() => {
+      if (!play('heel', 0.1) || play('bow', 0.1, 1, 0, 0, true)) throw Error('music mute');
+    });
+    await options.click();
+    await page.locator('#sound-volume').fill('0');
+    await page.locator('#cancel-settings').click();
+    assert.equal(await page.evaluate(() => effectsVolume), 65);
   }));
