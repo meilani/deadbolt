@@ -1242,7 +1242,7 @@ scenario('enraged charge warns, commits to a lane, hits once and respects rolls 
   }
   function finish() {
     for (let i = 0; i < 68; i++) moveZombies(0.01);
-    if (boss.rush || !boss.rushCooldown || boss.cool <= 1.95) throw Error('recovery');
+    if (boss.rush || !boss.rushCooldown || (!boss.stun && boss.cool <= 1.95)) throw Error('recovery');
   }
   launch();
   p.y += 100;
@@ -1266,7 +1266,44 @@ scenario('enraged charge warns, commits to a lane, hits once and respects rolls 
   walls.push({ l: x + 100, r: x + 120, t: y - 80, b: y + 80 });
   finish();
   if (boss.x >= x + 100) throw Error('crossed wall');
+  if (boss.stun <= 0 || sounds.filter(s => s === 'wallCrash').length !== 1)
+    throw Error('missing crash');
+  if (!fx.some(f => f.impact === 'chip') || !fx.some(f => f.impact === 'dust'))
+    throw Error('missing debris');
+  const stopped = boss.x;
+  while (boss.stun > 0) moveZombies(0.01);
+  if (boss.x !== stopped || boss.charge) throw Error('moved during stun');
   boss.cool = boss.rushCooldown = 0;
   if (wardenRush(boss, 0.01)) throw Error('targeted through wall');
   play = original;
+});
+
+scenario('a perimeter crash shakes briefly and leaves the Warden vulnerable for 1.5 seconds', () => {
+  reset();
+  night = 5;
+  prepareNight(0);
+  phase = 'fight';
+  time = 0;
+  spawnEnemy(gates[0]);
+  Object.assign(boss, { x: 874 * scale, y: 312 * scale, hp: 24, a: 0,
+    rush: { windup: 0, remaining: 65 } });
+  const original = g.drawImage;
+  let offset;
+  g.drawImage = function (...args) {
+    offset ??= this.getTransform().f;
+    return original.apply(this, args);
+  };
+  step(0.01);
+  draw();
+  if (boss.stun !== 1.5 || boss.rush || offset !== (reducedMotion.matches ? 0 : 4))
+    throw Error('crash impact');
+  damage(boss, 2);
+  const x = boss.x;
+  for (let i = 0; i < 149; i++) step(0.01);
+  offset = undefined;
+  draw();
+  if (boss.x !== x || boss.hp !== 22 || !boss.stun || offset || fx.some(f => f.impact))
+    throw Error('stun or debris timing');
+  for (let i = 0; i < 4; i++) step(0.01);
+  if (boss.stun || boss.x >= x || boss.rush) throw Error('failed to resume pursuit');
 });

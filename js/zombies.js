@@ -52,7 +52,7 @@ function slam(o, dt) {
       o.cool = enraged(o) ? 2.5 : 2.8;
       slamFx = 0.32;
       beep(128, 0.46, 'square', 22);
-      slamImpact(o);
+      impactDebris(o);
       if (clear(o, p) && dist(o, p) <= slamRadius) hurt(2);
     }
     return true;
@@ -68,11 +68,16 @@ function slam(o, dt) {
 }
 const rushWindup = 0.8;
 const rushCue = 0.24;
+const crashStun = 1.5;
 function insideRushBounds(o) {
   return o.x >= 85 * scale && o.x <= 875 * scale && o.y >= 117 * scale && o.y <= 517 * scale;
 }
 function wardenRush(o, dt) {
   o.rushCooldown = Math.max(0, (o.rushCooldown || 0) - dt);
+  if (o.stun > 0) {
+    o.stun = Math.max(0, o.stun - dt);
+    return true;
+  }
   if (!o.rush) {
     // Slam owns close range and its recovery. Lock the heading before the warning.
     if (!enraged(o) || o.charge || o.cool > 0 || o.rushCooldown || o.flare) return false;
@@ -105,10 +110,15 @@ function wardenRush(o, dt) {
     }
   }
   if (blocked || rush.remaining <= 0) {
-    if (blocked) play('timber', 0.32, 0.65, stereo(o));
+    if (blocked) {
+      o.stun = crashStun;
+      play('wallCrash', 0.46, 1, stereo(o), 0, false, 0.38);
+      impactDebris(o, true);
+    }
     o.rush = null;
     o.rushCooldown = 5;
-    o.cool = 2.7; // Hold still for 0.75 seconds before resuming pursuit.
+    // A crash replaces the ordinary 0.75s recovery, then pursuit resumes.
+    o.cool = blocked ? 1.95 : 2.7;
   }
   return true;
 }
@@ -173,9 +183,15 @@ function heavy(o) {
     const rush = !o.fallen && o.rush;
     const brace = rush?.windup ? 1 - rush.windup / rushWindup : 0;
     const running = rush && !rush.windup;
-    let stride = o.fallen || charging || thrust || rush ? 0 : Math.sin(performance.now() * 0.005) * 3;
+    const stunned = !o.fallen && o.stun > 0;
+    let stride = o.fallen || stunned || charging || thrust || rush ? 0 : Math.sin(performance.now() * 0.005) * 3;
     oval(-2, 3, 23, 23, '#1a112388');
     for (let s of [-1, 1]) oval(-15 + stride * s, 10 * s, 10, 6, '#3c2930');
+    if (stunned) {
+      const slump = Math.min(1, o.stun * 5);
+      g.translate(-5 * slump, 0);
+      g.rotate(0.28 * slump);
+    }
     if (rush) {
       // Lean back and draw the arms in, then lead with one shoulder.
       const ready = rush.windup <= rushCue;
@@ -216,7 +232,7 @@ function heavy(o) {
       for (let u of [-8, -2, 4]) dot(u, 16, 1.2, rim);
       line('#0f0c13', 1.3, -8, 11, -7, 17, 0, 19, 5, 16);
       line(rim, 1, -6, 12, 0, 14, 5, 13);
-      if (k) wardenCoil(age, rush ? 1.4 : power, s);
+      if (k) wardenCoil(age, stunned ? 0 : rush ? 1.4 : power, s);
       if (brace && rush.windup <= rushCue) {
         glow(-4, 28, 18, '#42dfffff');
         line('#ecffff', 2, -10, 23, -6, 31, -2, 27, 3, 33, 8, 25);

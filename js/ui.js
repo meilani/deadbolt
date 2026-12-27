@@ -317,17 +317,18 @@ function weaponBar() {
 function bossBar() {
   if (night !== 5 || phase !== 'fight') return;
   let live = boss && boss.hp > 0;
+  const status = live && boss.stun > 0 ? 'STUNNED' : live && enraged(boss) ? 'ENRAGED' : '';
   box(321, 67, 318, 30, '#11121bec');
   label(
     !boss
       ? 'THE WARDEN ARRIVES IN ' + Math.ceil(time) + 's'
       : live
-        ? (enraged(boss) ? 'THE WARDEN  •  ENRAGED   ' : 'THE WARDEN   ') + boss.hp + ' / ' + boss.maxHp
+        ? 'THE WARDEN' + (status ? '  •  ' + status : '') + '   ' + boss.hp + ' / ' + boss.maxHp
         : 'WARDEN DEFEATED',
     480,
     79,
     14,
-    live && enraged(boss) ? '#ff8278' : live ? gold : cream
+    status === 'ENRAGED' ? '#ff8278' : live ? gold : cream
   );
   if (live) box(327, 90, (306 * boss.hp) / boss.maxHp, 5, red);
 }
@@ -377,8 +378,9 @@ function draw() {
   g.save();
   if (phase === 'ending') endingCamera();
   if (reveal) revealCamera();
-  if (phase === 'fight' && slamFx > 0.08 && !reducedMotion.matches) {
-    const t = 0.32 - slamFx;
+  const crashAge = crashStun - (boss?.stun || 0);
+  if (phase === 'fight' && (slamFx > 0.08 || crashAge < 0.24) && !reducedMotion.matches) {
+    const t = crashAge < 0.24 ? crashAge : 0.32 - slamFx;
     const strength = (1 - t / 0.24) ** 2;
     box(0, 0, 960, 580, ink);
     g.translate(2 * strength * Math.sin(98 * t), 4 * strength * Math.cos(78 * t));

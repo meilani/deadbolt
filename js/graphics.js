@@ -103,17 +103,19 @@ function drawBlood(f) {
   });
 }
 
-function slamImpact(o) {
-  // Anchor each spray to the planted fist. Fixed scatter keeps gameplay RNG untouched.
+function impactDebris(o, wall = false) {
+  // Scatter back from a wall or around each planted fist without using gameplay RNG.
   const angle = o.a || 0;
   const c = Math.cos(angle), s = Math.sin(angle);
   for (const side of [-1, 1]) {
-    const x = o.x + 66 * c - side * 20 * s;
-    const y = o.y + 66 * s + side * 20 * c;
+    const reach = wall ? 15 : 66;
+    const x = o.x + reach * c - side * 20 * s;
+    const y = o.y + reach * s + side * 20 * c;
     const count = reducedMotion.matches ? 5 : 16;
     for (let i = 0; i < count; i++) {
       const dust = i % 2 === 0;
-      const a = angle + side * (0.3 + i * 2.4);
+      const a = wall ? angle + Math.PI + side * (0.2 + (i * 0.73) % 1.35)
+        : angle + side * (0.3 + i * 2.4);
       const speed = (dust ? 75 : 160) + (i * 47) % 120;
       const life = (dust ? 0.48 : 0.31) + (i % 5) * 0.04;
       const travel = reducedMotion.matches ? 0.3 : 1;

@@ -138,6 +138,14 @@ function makeSounds() {
     decay(t, 21) * (n - a + s(tau * (1160 * t - 2200 * t * t))) +
     0.55 * decay(Math.abs(t - 0.07), 55) * n
   );
+  // A low body impact, splitting timber and a short shower of clattering fragments.
+  sample('wallCrash', 0.92, (t, u, n, a, b) => {
+    const thud = s(tau * (49 * t + 3 * (1 - decay(t, 55))));
+    const split = decay(t, 32) + 0.72 * decay(Math.abs(t - 0.055), 64);
+    const rubble = (0.5 + 0.5 * s(109 * t + 4 * s(47 * t))) ** 4;
+    return decay(t, 7) * (thud + 4 * b) + split * (n + 1.4 * a) +
+      decay(t, 4) * rubble * (2.2 * a + 0.38 * s(tau * 723 * t));
+  });
   // A low rasp with short rising bubbles as the throat fills.
   sample('spitGurgle', 0.76, (t, u, n, a, b) => {
     const throat = tau * (94 * t + 47 * t * t) + 0.8 * s(81 * t);
