@@ -96,8 +96,9 @@ function step(dt) {
       phase = 'fight';
       time = 30;
       near = null;
-      pulse = 0;
-      beep(320, 0.8, 'sawtooth', 55);
+      // Give the Warden's call a beat of its own before combat music enters.
+      pulse = 0.7;
+      play('bell', 0.11 + 0.055 * (night - 1), 0.57, 0, 0, false, 0.45);
     }
     return;
   }

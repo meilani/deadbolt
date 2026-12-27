@@ -753,10 +753,10 @@ scenario('final shot silences the bell before sunrise and preserves results', ()
   if (phase !== 'prep' || endingTime || boss || kills || cash) throw Error('new run');
 });
 
-scenario('roadside opening freezes prep until the cabin door closes', () => {
+scenario('roadside and cabin scenes freeze prep until the intro ends', () => {
   start();
   if (!inCutscene() || phase !== 'opening') throw Error('missing opening');
-  for (let i = 0; i < 1049; i++) {
+  for (let i = 0; i < 1449; i++) {
     step(0.01);
     if (i % 100 === 0) draw();
   }
@@ -798,5 +798,28 @@ scenario('all four journeys preserve purchases and start with full prep time', (
     step(0.011);
     if (night !== i + 1 || phase !== 'prep' || time !== 16 + 4 * i || kits !== 5 + i ||
         p.slot !== 2 || cash !== balance) throw Error('journey carryover');
+  }
+});
+
+scenario('one louder bell at the end of each boarding countdown', () => {
+  reset();
+  initSound();
+  musicOff = true;
+  const tolls = [];
+  const original = play;
+  play = (...args) => {
+    if (args[0] === 'bell' && !args[5]) tolls.push(args[1]);
+    return original(...args);
+  };
+  for (let i = 1; i <= 5; i++) {
+    night = i;
+    prepareNight(0);
+    time = 0.015;
+    step(0.01);
+    if (tolls.length !== i - 1) throw Error('early toll');
+    step(0.01);
+    if (time !== 30 || phase !== 'fight' || tolls.length !== i) throw Error('missing toll');
+    step(0.01);
+    if (tolls.length !== i || (i > 1 && tolls[i - 1] <= tolls[i - 2])) throw Error('bell progression');
   }
 });

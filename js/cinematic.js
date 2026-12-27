@@ -354,7 +354,8 @@ function endingOverlay() {
 }
 
 // A roadside prologue. Only this clock advances until the cabin door closes.
-const openingDuration = 10.5;
+const cabinCut = 7.86;
+const openingDuration = 14.5;
 let openingTime = 0;
 
 function beginOpening() {
@@ -378,8 +379,14 @@ function advanceOpening(dt) {
     if (crossed(1.55 + i * 0.37)) play('heel', 0.13, i % 2 ? 0.9 : 1, i / 16 - 0.5);
   }
   if (crossed(3.7)) play('moan0', 0.17, 0.84, -0.7);
-  if (crossed(7.86)) play('timber', 0.32, 0.78, 0.55);
-  if (crossed(9.16) || crossed(9.48)) play('timber', 0.22, 0.69, 0.55);
+  if (crossed(cabinCut)) play('timber', 0.32, 0.78);
+  for (let i = 0; i < 8; i++) {
+    if (crossed(cabinCut + 0.45 + i * 0.49))
+      play('heel', 0.045 + i * 0.022, i % 2 ? 0.66 : 0.74, -0.8 + i * 0.2);
+  }
+  if (crossed(9.6)) play('moan1', 0.14, 0.81, -0.58);
+  if (crossed(11.42) || crossed(11.74)) play('timber', 0.19, 0.67);
+  if (crossed(13.1)) play('pane', 0.18, 0.85, 0.65);
   if (openingTime >= openingDuration) finishOpening();
 }
 
@@ -413,8 +420,7 @@ function roadsideFigure(x, y, t, enemy) {
   });
 }
 
-function drawOpening() {
-  const t = openingTime;
+function drawRoadside(t) {
   const motion = reducedMotion.matches ? 0 : t;
   const walk = easeReveal((t - 1.3) / 6.55);
   const sky = g.createLinearGradient(0, 40, 0, 395);
@@ -466,11 +472,6 @@ function drawOpening() {
   box(685, 276, 39, 81, '#1c151d');
   box(688, 279, 33 * open, 76, '#ffd88a');
   if (open) poly('#ffb24b52', 688, 355, 721, 355, 622, 392, 514, 390);
-  if (!open) {
-    const knock = reducedMotion.matches ? 0 : [9.16, 9.48].reduce((v, at) =>
-      t < at ? v : v + 4 * Math.exp(-12 * (t - at)) * Math.sin(52 * (t - at)), 0);
-    line('#b69063', 3, 715, 321, 703, 321 + knock);
-  }
   dot(715, 321, 2, gold);
   for (let i = 0; i < 3; i++) {
     const x = -80 + t * 61 - i * 86;
@@ -504,13 +505,112 @@ function drawOpening() {
     line('#b9d9f52b', 1, x, y, x - 3, y + 13);
   }
   box(0, 0, 960, 54, ink);
+}
+
+function cabinWindow(x, age, side) {
+  local(x, 204, 0, () => {
+    panel(-104, -90, 208, 180, '#382129', '#895940');
+    const sky = g.createLinearGradient(0, -80, 0, 80);
+    sky.addColorStop(0, '#23314d');
+    sky.addColorStop(1, '#91adc0');
+    box(-92, -78, 184, 156, sky);
+    g.save();
+    g.beginPath();
+    g.rect(-92, -78, 184, 156);
+    g.clip();
+    for (let i = 0; i < 10; i++) {
+      const u = i * 22 - 100;
+      poly('#16202d', u - 32, 80, u, -29 + 40 * Math.sin(i * 17), u + 32, 80);
+    }
+    const approach = easeReveal((age - (side < 0 ? 0.25 : 2.3)) / 3.8);
+    local(side * (118 - 130 * approach), 84 - approach * 99, side * 0.12, () => {
+      g.scale(0.6 + approach, 0.6 + approach);
+      dot(0, -5, 17, '#0d1220');
+      poly('#0d1220', -36, 78, -31, 21, -8, 10, 7, 8, 32, 18, 46, 78);
+      if (side > 0 && age > 5.24) {
+        const y = -18 - 10 * easeReveal((age - 5.24) / 0.35);
+        line(ink, 11, 24, 33, 39, y);
+        dot(39, y, 9, ink);
+        for (let j = -2; j <= 2; j++) line(ink, 3, 39 + j * 3, y, 39 + j * 6, y - 22 + j * j * 3);
+      }
+    });
+    for (let i = 0; i < 28; i++) {
+      const y = (i * 17 + (reducedMotion.matches ? 0 : age * 120)) % 180 - 90;
+      line('#d3edff55', 1, i * 7 - 96, y, i * 7 - 99, y + 15);
+    }
+    g.restore();
+    for (const u of [-32, 32]) panel(u - 3, -79, 6, 158, '#281d23', '#66504a');
+    panel(-93, -4, 186, 8, '#211920', '#675047');
+    panel(-115, 88, 230, 13, '#482c24', '#976942');
+  });
+}
+
+function drawCabinInterior(age) {
+  box(0, 0, 960, 580, ink);
+  for (let y = 54; y < 394; y += 29) {
+    panel(0, y, 960, 26, '#36232a', '#553736');
+    for (let i = 0; i < 8; i++) {
+      const x = (y * 47 + i * 138) % 960;
+      line('#201820', 2, x, y + 8, x + 51, y + 6, x + 87, y + 10);
+    }
+  }
+  box(0, 385, 960, 54, '#1c151b');
+  for (let i = -6; i <= 6; i++) line(ink, 3, 480 + i * 80, 385, 480 + i * 128, 440);
+  for (const side of [-1, 1]) {
+    const x = 480 + side * 304;
+    cabinWindow(x, age, side);
+    poly('#8dcaff1c', x - 95, 305, x + 95, 305, x + 105 - side * 150, 438, x - 125 - side * 150, 438);
+  }
+  const shake = reducedMotion.matches ? 0 : [3.56, 3.88].reduce((v, at) =>
+    age < at ? v : v + 4 * Math.exp(-10 * (age - at)) * Math.sin(57 * (age - at)), 0);
+  panel(365, 75, 230, 318, '#100e16', '#86543a');
+  local(480 + shake, 95, 0, () => {
+    for (let i = -3; i < 3; i++) {
+      panel(i * 32, 0, 30, 289, i % 2 ? '#472826' : '#542f25', '#835038');
+      line('#301b21', 2, i * 32 + 8, 5, i * 32 + 14, 90, i * 32 + 8, 197);
+    }
+    for (const y of [24, 246]) panel(-99, y, 198, 22, '#2d2225', '#946042');
+    for (const y of [35, 257]) for (let x of [-87, -68, 68, 87]) dot(x, y, 3, ink);
+    panel(52, 128, 56, 16, '#272129', '#978678');
+    box(45 + 19 * easeReveal(age / 0.36), 132, 44, 7, '#bc9672');
+    oval(72, 171, 10, 11, '#bd8650');
+    line(gold, 6, 72, 171, 43, 173 + shake);
+  });
+  // Spare lumber, nails and a claw hammer in a pool of lamplight.
+  for (let i = 0; i < 5; i++) local(670 + 26 * i, 407, -0.33 + i * 0.12, () => {
+    const h = 125 + i % 3 * 23;
+    paint('#925032', -16, 0, -17, -h, 15, -h + 4, 17, 0);
+    line('#d09257', 2, -12, -h + 3, -12, -12);
+    line('#593027', 2, 6, -h + 15, 2, -69, 9, -33);
+    dot(0, -h + 13, 3, ink);
+  });
+  local(631, 409, -1.15, () => {
+    panel(-5, -83, 10, 90, '#b26b39', '#e4a866');
+    paint('#8b8a85', -22, -88, 12, -88, 28, -75, 8, -78, -22, -74);
+  });
+  for (let i = 0; i < 6; i++) line('#bca083', 2, 659 + i * 11, 416, 669 + i * 10, 419 + i % 3 * 4);
+  panel(282, 360, 82, 11, '#59382c', '#9b6140');
+  for (let x of [291, 348]) box(x, 372, 9, 62, '#291c21');
+  panel(309, 317, 26, 41, '#fe9e39', '#ffc979');
+  box(303, 310, 38, 9, ink);
+  oval(322, 341, 5, 13, '#fff6b9');
+  glow(322, 341, reducedMotion.matches ? 178 : 178 + 7 * Math.sin(age * 10), '#ffab4699');
+  glow(691, 386, 75 + 184 * easeReveal((age - 3.25) / 1.3), '#ffb25666');
+  box(0, 0, 960, 54, ink);
+}
+
+function drawOpening() {
+  const t = openingTime;
+  if (t < cabinCut) drawRoadside(t);
+  else drawCabinInterior(t - cabinCut);
   box(0, 438, 960, 142, ink);
   const captions = [
     'My truck died three miles short of the evacuation point.',
     'I ran for the only light in the woods.',
-    'I locked the door. Something tried the handle.',
+    'I slid the bolt. The footsteps outside kept coming.',
+    'Five boards. I counted the doors and windows again.',
   ];
-  const index = t < 3.5 ? 0 : t < 7.85 ? 1 : 2;
+  const index = t < 3.5 ? 0 : t < cabinCut ? 1 : t < 11.15 ? 2 : 3;
   serif(captions[index], 480, 481, 21, cream, 0.5);
   rule(480, 517, 160);
   g.save();
