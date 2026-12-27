@@ -46,7 +46,34 @@ function selectSetting(index) {
   settingRows.forEach((row, i) => row.classList.toggle('pad-selected', pad.active && i === index));
   if (pad.active) settingRows[index].scrollIntoView({ block: 'nearest' });
 }
+let pauseRow = 0, confirmingQuit = false;
+function pauseChoice(row) {
+  if (!paused || settings.open) return;
+  const confirm = confirmingQuit;
+  pauseRow = 0;
+  confirmingQuit = false;
+  keys = {};
+  held = false;
+  if (confirm) {
+    if (row === 1) {
+      silenceBell();
+      reset();
+      phase = 'intro';
+    }
+    return;
+  }
+  if (row === 1) return openSettings();
+  if (row === 2) {
+    confirmingQuit = true;
+    return;
+  }
+  paused = false;
+  mix();
+}
+
 function openSettings() {
+  pauseRow = 0;
+  confirmingQuit = false;
   if (active()) {
     paused = true;
     mix();
@@ -147,6 +174,8 @@ function prepareNight(slot) {
   waveCount = 0;
   near = null;
   paused = false;
+  pauseRow = 0;
+  confirmingQuit = false;
   phase = 'prep';
   for (let q of gates) {
     q.strength = 0;

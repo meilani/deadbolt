@@ -322,12 +322,45 @@ function bossBar() {
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Keep the confirmation away from the original Quit button on double-click.
+function pauseTop() {
+  return confirmingQuit ? 246 : 239;
+}
+function pauseHit(x, y) {
+  const dy = y - pauseTop();
+  if (x < 307 || x > 653 || dy < 0 || dy % 56 >= 44) return -1;
+  const index = Math.floor(dy / 56);
+  return index < (confirmingQuit ? 2 : 3) ? index : -1;
+}
+
+function pauseMenu() {
+  box(0, 0, 960, 580, '#040911ab');
+  trimFrame(221, 115, 518, 350, gold);
+  serif(confirmingQuit ? 'QUIT TO MAIN MENU?' : 'PAUSED', 480, 165, 30, cream, 3);
+  const status = 'Night ' + night + ' of 5   •   ' + estates[night - 1];
+  label(confirmingQuit ? 'Your current run will be lost.' : status, 480, 205, 16, gold);
+  if (confirmingQuit) label('Your saved options will stay the same.', 480, 375, 15, bone);
+  const actions = confirmingQuit ? ['GO BACK', 'QUIT TO MAIN MENU'] : ['RESUME', 'OPTIONS', 'QUIT TO MAIN MENU'];
+  const shortcuts = confirmingQuit ? ['ESC', 'ENTER'] : ['P', 'O', 'Q'];
+  actions.forEach((action, i) => {
+    const y = pauseTop() + i * 56;
+    const text = pad.active ? action : shortcuts[i] + '  /  ' + action;
+    if (pauseRow === i) gothicButton(307, y, 346, 44, text);
+    else {
+      panel(309, y + 2, 342, 40, '#211a21', bronze);
+      serif(text, 480, y + 23, 15, cream, 2);
+    }
+  });
+  if (pad.active) label('↑ ↓   Select     ' + pad.confirm + '   Choose     ' + pad.roll + '   Back', 480, 427, 14, gold);
+  else if (!confirmingQuit) label('Press a shortcut or click a button', 480, 427, 14, bone);
+}
+
 function draw() {
   if (phase === 'opening' || phase === 'journey') {
     if (phase === 'journey') drawJourney();
     else drawOpening();
-    skipPrompt();
-    if (paused) label((pad.active ? pad.confirm : 'P') + '  /  RESUME', 480, 553, 15, gold);
+    if (paused) pauseMenu();
+    else skipPrompt();
     return;
   }
   g.save();
@@ -391,8 +424,9 @@ function draw() {
   if (inCutscene()) {
     if (reveal) revealOverlay();
     else endingOverlay();
-    skipPrompt();
-    if (!paused) return;
+    if (paused) pauseMenu();
+    else skipPrompt();
+    return;
   } else peril();
   if (phase !== 'intro') displayHud(prep);
   if (phase === 'intro') {
@@ -410,13 +444,13 @@ function draw() {
     shop();
     return;
   }
-  if (paused || !active()) {
-    let intro = phase === 'intro',
-      win = phase === 'win';
+  if (paused) return pauseMenu();
+  if (!active()) {
+    const win = phase === 'win';
     let accent = win ? mint : phase === 'loss' ? red : gold;
     box(0, 0, 960, 580, '#040e1670');
     trimFrame(190, 140, 580, 303, accent);
-    let title = paused ? 'PAUSED' : intro ? 'LAST LIGHT' : win ? 'YOU SURVIVED' : 'OVERRUN';
+    let title = win ? 'YOU SURVIVED' : 'OVERRUN';
     serif(title, 480, 193, 36, win ? mint : cream, 3);
     for (let i = 1; i <= nights.length; i++) {
       let x = 480 + (i - 3) * 48,
@@ -426,29 +460,9 @@ function draw() {
       label(String(i), x, 236, 15, done || i === night ? ink : '#ccc1ad');
     }
     let summary = kills + ' total kills   •   ' + (kills - nightStartKills) + ' this night';
-    label(
-      intro
-        ? 'Survive five nights and defeat the Warden.'
-        : paused
-          ? 'Night ' + night + ' of 5   •   Clock stopped'
-          : summary,
-      480,
-      277,
-      17,
-      accent
-    );
-    label(
-      intro
-        ? 'Boards buy time. Watch for cracks and splintering wood.'
-        : paused
-          ? (pad.active ? 'Left stick to move. Hold ' + pad.board + ' to board.' : 'Move with WASD. Hold E to board an entrance.')
-          : win
-            ? 'All five nights cleared. The sun is up.'
-            : 'Night ' + night + '   •   ' + Math.floor(30 - time) + ' of 30 seconds survived',
-      480,
-      311,
-      16
-    );
+    label(summary, 480, 277, 17, accent);
+    label(win ? 'All five nights cleared. The sun is up.' :
+      'Night ' + night + '   •   ' + Math.floor(30 - time) + ' of 30 seconds survived', 480, 311, 16);
     if (phase === 'loss') {
       const remaining = continuesLeft === Infinity ? 'Unlimited continues' :
         continuesLeft + (continuesLeft === 1 ? ' continue left' : ' continues left');
@@ -458,15 +472,7 @@ function draw() {
         gothicButton(492, 371, 242, 44, (pad.active ? pad.board : 'N') + ' / NEW RUN');
         return;
       }
-    } else label(
-      intro
-        ? 'Move with WASD. Hold E near a window or door.'
-        : pad.active ? 'Use the shoulder buttons to switch weapons.' : '1 Pistol   •   2 Baseball bat   •   3 Shotgun',
-      480,
-      340,
-      15
-    );
-
-    gothicButton(327, 371, 306, 44, pad.active ? pad.confirm + (paused ? ' / RESUME' : ' / NEW RUN') : paused ? 'CLICK TO RESUME' : 'ENTER  /  NEW RUN');
+    }
+    gothicButton(327, 371, 306, 44, (pad.active ? pad.confirm : 'ENTER') + '  /  NEW RUN');
   }
 }

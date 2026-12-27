@@ -90,7 +90,17 @@ function pollController() {
     }
     return;
   }
-  if ((phase === 'intro' || paused || phase === 'loss') && pressed(3)) return openSettings();
+  if (paused) {
+    const rows = confirmingQuit ? 2 : 3;
+    if (pauseRow < 0) pauseRow = 0;
+    if (pressed(9) || pressed(1)) pauseChoice(0);
+    else if (pressed(3) && !confirmingQuit) pauseChoice(1);
+    else if (pressed(12)) pauseRow = (pauseRow + rows - 1) % rows;
+    else if (pressed(13)) pauseRow = (pauseRow + 1) % rows;
+    else if (pressed(0)) pauseChoice(pauseRow);
+    return;
+  }
+  if ((phase === 'intro' || phase === 'loss') && pressed(3)) return openSettings();
   if (phase === 'dawn') {
     if (pressed(12)) pad.row = (pad.row + items.length - 1) % items.length;
     if (pressed(13)) pad.row = (pad.row + 1) % items.length;
@@ -100,8 +110,10 @@ function pollController() {
   } else if (!active()) {
     if (phase === 'loss' && pressed(2)) start(true);
     else if (pressed(0) || pressed(9)) start();
-  } else if (pressed(9) || (paused && pressed(0))) {
-    paused = !paused;
+  } else if (pressed(9)) {
+    paused = true;
+    held = false;
+    p.tap = 0;
     mix();
   } else if (inCutscene()) {
     if (pressed(0)) skipCutscene();

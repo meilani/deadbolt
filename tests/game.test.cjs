@@ -551,6 +551,15 @@ for (const id of ['Xbox Wireless Controller', 'DualSense Wireless Controller']) 
         tap(4);
         tap(9);
         if (!paused || p.slot !== 0) throw Error('pause');
+        tap(13);
+        tap(0);
+        if (!settings.open || !paused) throw Error('paused options');
+        tap(1);
+        tap(12);
+        tap(0);
+        if (!confirmingQuit || !paused) throw Error('confirm quit');
+        tap(1);
+        if (confirmingQuit || !paused) throw Error('cancel quit');
         tap(0);
         if (paused) throw Error('resume');
         time = 0;
@@ -1117,3 +1126,40 @@ scenario('options preview follows the slider without changing gameplay or saved 
   preferences.requestSubmit();
   if (preview || effectsVolume !== 60 || !paused) throw Error('save preview');
 });
+
+test('pause menu preserves the run until a deliberate quit', () =>
+  visit(process.env.PAGES_URL || hosted, async page => {
+    const canvas = await page.locator('canvas').boundingBox();
+    const click = y => page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height * y / 580);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('p');
+    await page.keyboard.press('o');
+    assert.equal(await page.locator('#settings').isVisible(), true);
+    await page.locator('#cancel-settings').click();
+    assert.equal(await page.evaluate(() => paused && phase === 'opening'), true);
+    await click(261);
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+      night = 4;
+      cash = 88;
+      levels[2] = 1;
+      prepareNight(2);
+      phase = 'fight';
+    });
+    await page.keyboard.press('p');
+    const remaining = await page.evaluate(() => time);
+    await click(317);
+    await page.locator('#music-volume').fill('42');
+    await page.locator('#preferences button[type=submit]').click();
+    await click(373);
+    await click(373);
+    assert.equal(await page.evaluate(() => confirmingQuit && paused && cash === 88), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => time), remaining);
+    await page.keyboard.press('q');
+    await click(324);
+    assert.equal(await page.evaluate(() => phase === 'intro' && !paused && !cash &&
+      !levels[2] && night === 1 && musicVolume === 42 && !preview), true);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => phase), 'opening');
+  }));

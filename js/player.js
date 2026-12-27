@@ -41,6 +41,15 @@ onkeydown = (e) => {
   if (settings.open || (e.target?.tagName === 'BUTTON' && ['Enter', 'Space'].includes(e.code))) return;
   if (phase === 'loss' && e.code === 'KeyN' && !e.repeat) return start(true);
   useKeyboard();
+  if (paused) {
+    if (e.repeat) return;
+    if (e.code === 'KeyP' || e.code === 'Escape') pauseChoice(0);
+    else if (confirmingQuit) {
+      if (e.code === 'Enter') pauseChoice(1);
+    } else if (e.code === 'KeyO') pauseChoice(1);
+    else if (e.code === 'KeyQ') pauseChoice(2);
+    return;
+  }
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
@@ -58,7 +67,9 @@ onkeydown = (e) => {
   if (/^(Digit|Numpad)[123]$/.test(e.code)) selectWeapon(+e.code.slice(-1) - 1);
   if (e.code === 'Enter' && !active()) start();
   else if (e.code === 'KeyP' && active()) {
-    paused = !paused;
+    paused = true;
+    held = false;
+    p.tap = 0;
     mix();
   }
 };
@@ -75,11 +86,16 @@ c.onmousemove = (e) => {
   let r = c.getBoundingClientRect();
   mouse = { x: ((e.clientX - r.left) * 960) / r.width, y: ((e.clientY - r.top) * 580) / r.height };
   hover = shopHit(mouse.x, mouse.y);
+  if (paused) pauseRow = pauseHit(mouse.x, mouse.y);
 };
 c.onmousedown = (e) => {
   if (e.button) return;
   c.onmousemove(e);
-  if (inCutscene() && !paused) return;
+  if (paused) {
+    if (pauseRow >= 0) pauseChoice(pauseRow);
+    return;
+  }
+  if (inCutscene()) return;
   if (phase === 'fight' && !paused && mouse.y >= 548) {
     if (Math.floor((mouse.x - 8) / 316) === p.slot) reloadGun();
     return;
@@ -95,10 +111,7 @@ c.onmousedown = (e) => {
     return;
   }
   if (!active()) start();
-  else if (paused) {
-    paused = false;
-    mix();
-  } else held = true;
+  else held = true;
 };
 onmouseup = () => (held = false);
 function movePlayer(dt) {
